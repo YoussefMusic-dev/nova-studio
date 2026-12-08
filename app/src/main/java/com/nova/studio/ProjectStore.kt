@@ -155,7 +155,8 @@ object ProjectStore {
             "layers",
             ProjectCodec.layersJson(
                 layers.filter { l ->
-                    (l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists()) || l.text != null
+                    (l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists()) ||
+                        l.text != null || l.shape != null
                 }
                     .map { l -> if (File(dir, "mask_" + l.id + ".png").exists()) l.copy(hasMask = true) else l.copy(hasMask = false) }
             )
@@ -207,7 +208,7 @@ object ProjectStore {
         return LoadedProject(
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
             o.optString("name", Ui.t("مشروع", "Project")),
-            layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks,
+            layers.filter { it.text != null || it.shape != null || maps.containsKey(it.id) }, maps, masks,
             ProjectCodec.groupsFrom(o),
             o.optInt("effectId", 0),
             o.optDouble("effectAmount", 1.0).toFloat()
@@ -349,7 +350,7 @@ object ProjectCodec {
     fun layersJson(layers: List<LayerDef>): JSONArray {
         val arr = JSONArray()
         for (l in layers) {
-            if (l.srcPath == null && l.text == null) continue
+            if (l.srcPath == null && l.text == null && l.shape == null) continue
             val o = JSONObject()
             o.put("id", l.id)
             o.put("name", l.name)
@@ -367,6 +368,7 @@ object ProjectCodec {
             o.put("bold", l.bold)
             o.put("shadow", l.shadow)
             o.put("fontId", l.fontId)
+            l.shape?.let { o.put("shape", it) }
             o.put("groupId", l.groupId)
             o.put("locked", l.locked)
             o.put("clipTo", l.clipTo)
@@ -401,6 +403,7 @@ object ProjectCodec {
                     bold = l.optBoolean("bold", false),
                     shadow = l.optBoolean("shadow", false),
                     fontId = l.optString("fontId", ""),
+                    shape = if (l.has("shape")) l.optString("shape", "rect") else null,
                     groupId = l.optInt("groupId", 0),
                     locked = l.optBoolean("locked", false),
                     clipTo = l.optInt("clipTo", 0)

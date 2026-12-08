@@ -64,6 +64,11 @@ fun LayersPanel(vm: EditorVm) {
             TextButton(onClick = { vm.createGroup() }) {
                 Text(Ui.t("جموعة", "Group"), color = LText, fontSize = 13.sp)
             }
+            for (kind in ShapeRender.kinds) {
+                TextButton(onClick = { vm.addShape(kind) }) {
+                    Text(ShapeRender.label(kind), color = LDim, fontSize = 11.sp)
+                }
+            }
             TextButton(onClick = { vm.addTextLayer() }) {
                 Text(Ui.t("نص", "Text"), color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }

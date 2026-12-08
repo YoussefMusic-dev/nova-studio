@@ -48,6 +48,8 @@ data class LayerDef(
     val shadow: Boolean = false,
     /** Empty means the system font; otherwise a bundled or imported font id. */
     val fontId: String = "",
+    /** Non-null for a shape layer: rect, ellipse, triangle or star. */
+    val shape: String? = null,
     /** 0 means no group; otherwise the id of the layer group this layer belongs to. */
     val groupId: Int = 0,
     /** A locked layer keeps its position, size, rotation and opacity. */

@@ -292,6 +292,8 @@ class EditorVm(
             val d2 = if (effOpacity == d.opacity) d else d.copy(opacity = effOpacity)
             val b = if (d.text != null) {
                 TextRender.toBitmap(d, base.width, Fonts.typeface(appContext, d.fontId))
+            } else if (d.shape != null) {
+                ShapeRender.toBitmap(d, base.width)
             } else {
                 if (d.srcPath == null) continue
                 layerBitmaps[d.id] ?: continue
@@ -303,6 +305,19 @@ class EditorVm(
     }
 
     // ---- text layers ----
+
+    fun addShape(kind: String) {
+        val id = nextLayerId++
+        layers = layers + LayerDef(
+            id = id,
+            name = ShapeRender.label(kind),
+            shape = kind,
+            scale = 0.35f,
+            color = 0xFFFFFFFF.toInt()
+        )
+        selectedLayerId = id
+        touchLayers()
+    }
 
     fun addTextLayer(text: String = Ui.t("اكتب هنا", "Type here")) {
         val id = nextLayerId++

@@ -541,4 +541,34 @@ class NovaAppTest {
         assertEquals("without a custom size it stays at the document size", 200, natural.width)
         assertEquals(100, natural.height)
     }
+
+    @Test
+    fun shapeLayersRender() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+        src.eraseColor(Color.rgb(0, 0, 0))
+        val vm = EditorVm(ctx, src, src)
+        vm.addShape("ellipse")
+        assertEquals("one shape layer", 1, vm.layers.size)
+        val out = vm.compositeLayers(Bitmap.createBitmap(src))
+        assertTrue("the shape paints in the middle", Color.red(out.getPixel(60, 60)) > 200)
+        assertTrue("outside the shape stays black", Color.red(out.getPixel(3, 3)) < 40)
+        // a sheet of all four shapes, for looking at
+        val sheet = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        sheet.eraseColor(Color.rgb(18, 18, 24))
+        val layers = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
+        ShapeRender.kinds.forEachIndexed { i, kind ->
+            val def = LayerDef(
+                id = 950 + i, name = kind, shape = kind, scale = 0.24f,
+                cx = 0.27f + (i % 2) * 0.46f, cy = 0.27f + (i / 2) * 0.46f,
+                color = Color.rgb(200, 210, 255)
+            )
+            layers.add(Triple(def, ShapeRender.toBitmap(def, sheet.width), null))
+        }
+        val composed = Renderer.applyLayers(sheet, layers)
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-shapes.png").outputStream().use {
+            composed.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }
