@@ -45,7 +45,19 @@ data class LayerDef(
     val fontSize: Float = 0.08f,
     val color: Int = 0xFFFFFFFF.toInt(),
     val bold: Boolean = false,
-    val shadow: Boolean = false
+    val shadow: Boolean = false,
+    /** 0 means no group; otherwise the id of the layer group this layer belongs to. */
+    val groupId: Int = 0,
+    /** A locked layer keeps its position, size, rotation and opacity. */
+    val locked: Boolean = false
+)
+
+/** A group of layers with its own visibility and opacity. */
+data class LayerGroup(
+    val id: Int = 0,
+    val name: String = "جموعة",
+    val visible: Boolean = true,
+    val opacity: Float = 1f
 )
 
 data class NovaDocument(

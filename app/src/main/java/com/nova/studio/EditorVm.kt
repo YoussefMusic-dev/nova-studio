@@ -36,7 +36,8 @@ class EditorVm(
     initialAdjust: Adjust? = null,
     initialLayers: List<LayerDef> = emptyList(),
     initialLayerBitmaps: Map<Int, Bitmap> = emptyMap(),
-    initialLayerMasks: Map<Int, IntArray> = emptyMap()
+    initialLayerMasks: Map<Int, IntArray> = emptyMap(),
+    initialGroups: List<LayerGroup> = emptyList()
 ) {
 
     var projectId by mutableStateOf(initialProjectId)
@@ -244,29 +245,46 @@ class EditorVm(
 
     fun toggleLayer(id: Int) = updateLayer(id) { it.copy(visible = !it.visible) }
 
-    fun setLayerOpacity(id: Int, v: Float) = updateLayer(id) { it.copy(opacity = v.coerceIn(0f, 1f)) }
+    fun setLayerOpacity(id: Int, v: Float) {
+        if (locked(id)) return
+        updateLayer(id) { it.copy(opacity = v.coerceIn(0f, 1f)) }
+    }
 
     fun setLayerBlend(id: Int, m: com.nova.studio.engine.BlendMode) = updateLayer(id) { it.copy(blend = m) }
 
-    fun setLayerScale(id: Int, v: Float) = updateLayer(id) { it.copy(scale = v.coerceIn(0.05f, 3f)) }
+    fun setLayerScale(id: Int, v: Float) {
+        if (locked(id)) return
+        updateLayer(id) { it.copy(scale = v.coerceIn(0.05f, 3f)) }
+    }
 
-    fun setLayerRot(id: Int, v: Float) = updateLayer(id) { it.copy(rot = v) }
+    fun setLayerRot(id: Int, v: Float) {
+        if (locked(id)) return
+        updateLayer(id) { it.copy(rot = v) }
+    }
 
-    fun setLayerCenter(id: Int, cx: Float, cy: Float) = updateLayer(id) { it.copy(cx = cx, cy = cy) }
+    fun setLayerCenter(id: Int, cx: Float, cy: Float) {
+        if (locked(id)) return
+        updateLayer(id) { it.copy(cx = cx, cy = cy) }
+    }
 
     /** Draws the visible image and text layers over a rendered base. */
     fun compositeLayers(base: Bitmap): Bitmap {
         if (layers.isEmpty()) return base
         val items = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
         for (d in layers) {
-            if (!d.visible || d.opacity <= 0f) continue
+            if (!d.visible) continue
+            val g = if (d.groupId != 0) groups.firstOrNull { it.id == d.groupId } else null
+            if (g != null && !g.visible) continue
+            val effOpacity = d.opacity * (g?.opacity ?: 1f)
+            if (effOpacity <= 0f) continue
+            val d2 = if (effOpacity == d.opacity) d else d.copy(opacity = effOpacity)
             val b = if (d.text != null) {
                 TextRender.toBitmap(d, base.width)
             } else {
                 if (d.srcPath == null) continue
                 layerBitmaps[d.id] ?: continue
             }
-            items.add(Triple(d, b, layerMasks[d.id]))
+            items.add(Triple(d2, b, layerMasks[d.id]))
         }
         if (items.isEmpty()) return base
         return Renderer.applyLayers(base, items)
@@ -297,6 +315,41 @@ class EditorVm(
     fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
 
     fun toggleLayerShadow(id: Int) = updateLayer(id) { it.copy(shadow = !it.shadow) }
+
+    // ---- layer groups ----
+
+    var groups by mutableStateOf(initialGroups)
+    private var nextGroupId = if (initialGroups.isEmpty()) 1 else initialGroups.maxOf { it.id } + 1
+
+    fun createGroup(name: String = "جموعة") {
+        val g = LayerGroup(id = nextGroupId++, name = name)
+        groups = groups + g
+        val sel = selectedLayerId
+        if (sel > 0) updateLayer(sel) { it.copy(groupId = g.id) }
+        else touchLayers()
+    }
+
+    fun assignToGroup(layerId: Int, groupId: Int) = updateLayer(layerId) { it.copy(groupId = groupId) }
+
+    fun toggleGroup(id: Int) {
+        groups = groups.map { if (it.id == id) it.copy(visible = !it.visible) else it }
+        touchLayers()
+    }
+
+    fun setGroupOpacity(id: Int, v: Float) {
+        groups = groups.map { if (it.id == id) it.copy(opacity = v.coerceIn(0f, 1f)) else it }
+        touchLayers()
+    }
+
+    fun deleteGroup(id: Int) {
+        groups = groups.filterNot { it.id == id }
+        layers = layers.map { if (it.groupId == id) it.copy(groupId = 0) else it }
+        touchLayers()
+    }
+
+    fun toggleLock(id: Int) = updateLayer(id) { it.copy(locked = !it.locked) }
+
+    private fun locked(id: Int): Boolean = layers.firstOrNull { it.id == id }?.locked == true
 
     // ---- layer masks ----
 
@@ -429,7 +482,7 @@ class EditorVm(
             val id = withContext(Dispatchers.IO) {
                 ProjectStore.save(
                     appContext, projectId, projectName, sourceUri, geo, adjust,
-                    source.width, source.height, layers, layerBitmaps, layerMasks
+                    source.width, source.height, layers, layerBitmaps, layerMasks, groups
                 )
             }
             projectId = id

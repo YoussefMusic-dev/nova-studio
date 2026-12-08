@@ -61,6 +61,9 @@ fun LayersPanel(vm: EditorVm) {
             TextButton(onClick = { picker.launch("image/*") }) {
                 Text("+ صورة كطبقة", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
+            TextButton(onClick = { vm.createGroup() }) {
+                Text("جموعة", color = LText, fontSize = 13.sp)
+            }
             TextButton(onClick = { vm.addTextLayer() }) {
                 Text("نص", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -104,6 +107,10 @@ fun LayersPanel(vm: EditorVm) {
                         modifier = Modifier.weight(1f).padding(start = 6.dp)
                     )
                     Text(
+                        if (layer.locked) "🔒" else "🔓", color = LDim, fontSize = 12.sp,
+                        modifier = Modifier.clickable { vm.toggleLock(layer.id) }.padding(4.dp)
+                    )
+                    Text(
                         "▲", color = LDim, fontSize = 13.sp,
                         modifier = Modifier.clickable { vm.moveLayer(layer.id, 1) }.padding(6.dp)
                     )
@@ -112,6 +119,18 @@ fun LayersPanel(vm: EditorVm) {
                         modifier = Modifier.clickable { vm.moveLayer(layer.id, -1) }.padding(6.dp)
                     )
                 }
+            }
+        }
+        for (g in vm.groups) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(g.name, color = LText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(end = 6.dp))
+                Text(if (g.visible) "👁" else "✕", color = LDim, fontSize = 12.sp,
+                    modifier = Modifier.clickable { vm.toggleGroup(g.id) }.padding(4.dp))
+                Slider(value = g.opacity, onValueChange = { vm.setGroupOpacity(g.id, it) },
+                    valueRange = 0f..1f, modifier = Modifier.weight(1f))
+                Text("حذف", color = LDanger, fontSize = 11.sp,
+                    modifier = Modifier.clickable { vm.deleteGroup(g.id) }.padding(4.dp))
             }
         }
         val sel = vm.layers.firstOrNull { it.id == vm.selectedLayerId } ?: return@Column

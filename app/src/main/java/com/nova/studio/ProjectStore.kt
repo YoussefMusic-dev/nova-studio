@@ -26,7 +26,8 @@ class LoadedProject(
     val name: String,
     val layers: List<LayerDef> = emptyList(),
     val layerBitmaps: Map<Int, Bitmap> = emptyMap(),
-    val layerMasks: Map<Int, IntArray> = emptyMap()
+    val layerMasks: Map<Int, IntArray> = emptyMap(),
+    val groups: List<LayerGroup> = emptyList()
 )
 
 /**
@@ -78,7 +79,8 @@ object ProjectStore {
         height: Int,
         layers: List<LayerDef> = emptyList(),
         layerBitmaps: Map<Int, Bitmap> = emptyMap(),
-        layerMasks: Map<Int, IntArray> = emptyMap()
+        layerMasks: Map<Int, IntArray> = emptyMap(),
+        groups: List<LayerGroup> = emptyList()
     ): String {
         val targetId = id ?: ("p" + System.currentTimeMillis())
         val dir = folder(ctx, targetId)
@@ -134,6 +136,7 @@ object ProjectStore {
             if (isMask && f.name !in keepMasks) f.delete()
         }
         val json = ProjectCodec.toJson(name, geo, adjust, width, height)
+        json.put("groups", ProjectCodec.groupsJson(groups))
         json.put(
             "layers",
             ProjectCodec.layersJson(
@@ -190,7 +193,8 @@ object ProjectStore {
         return LoadedProject(
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
             o.optString("name", "مشروع"),
-            layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks
+            layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks,
+            ProjectCodec.groupsFrom(o)
         )
     }
 
@@ -254,6 +258,38 @@ object ProjectCodec {
         return o
     }
 
+    fun groupsJson(groups: List<LayerGroup>): JSONArray {
+        val arr = JSONArray()
+        for (g in groups) {
+            val o = JSONObject()
+            o.put("id", g.id)
+            o.put("name", g.name)
+            o.put("visible", g.visible)
+            o.put("opacity", g.opacity.toDouble())
+            arr.put(o)
+        }
+        return arr
+    }
+
+    fun groupsFrom(o: JSONObject): List<LayerGroup> {
+        val arr = o.optJSONArray("groups") ?: return emptyList()
+        val out = ArrayList<LayerGroup>()
+        for (i in 0 until arr.length()) {
+            val g = arr.optJSONObject(i) ?: continue
+            val id = g.optInt("id", 0)
+            if (id <= 0) continue
+            out.add(
+                LayerGroup(
+                    id = id,
+                    name = g.optString("name", "جموعة"),
+                    visible = g.optBoolean("visible", true),
+                    opacity = g.optDouble("opacity", 1.0).toFloat()
+                )
+            )
+        }
+        return out
+    }
+
     fun layersJson(layers: List<LayerDef>): JSONArray {
         val arr = JSONArray()
         for (l in layers) {
@@ -274,6 +310,8 @@ object ProjectCodec {
             o.put("color", l.color)
             o.put("bold", l.bold)
             o.put("shadow", l.shadow)
+            o.put("groupId", l.groupId)
+            o.put("locked", l.locked)
             arr.put(o)
         }
         return arr
@@ -303,7 +341,9 @@ object ProjectCodec {
                     fontSize = l.optDouble("fontSize", 0.08).toFloat(),
                     color = l.optInt("color", 0xFFFFFFFF.toInt()),
                     bold = l.optBoolean("bold", false),
-                    shadow = l.optBoolean("shadow", false)
+                    shadow = l.optBoolean("shadow", false),
+                    groupId = l.optInt("groupId", 0),
+                    locked = l.optBoolean("locked", false)
                 )
             )
         }
