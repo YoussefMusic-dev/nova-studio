@@ -19,7 +19,8 @@ enum class Tool(val label: String) {
     Crop("قص"),
     Perspective("منظور"),
     Blur("بلور"),
-    Layers("طبقات")
+    Layers("طبقات"),
+    Draw("رسم")
 }
 
 /** One point in the edit history: geometry plus colour parameters, deep copied. */
@@ -315,6 +316,63 @@ class EditorVm(
     fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
 
     fun toggleLayerShadow(id: Int) = updateLayer(id) { it.copy(shadow = !it.shadow) }
+
+    // ---- drawing ----
+
+    var drawColor by mutableStateOf(0xFFFFFFFF.toInt())
+    var drawSize by mutableStateOf(0.02f)
+    var drawErase by mutableStateOf(false)
+    private var drawLayerId = -1
+
+    /** The layer brush strokes go into, created on first use. */
+    fun ensureDrawLayer(): Int {
+        val existing = layers.firstOrNull { it.id == drawLayerId }
+        if (existing != null && layerBitmaps[drawLayerId] != null) return drawLayerId
+        val id = nextLayerId++
+        val bmp = Bitmap.createBitmap(
+            source.width.coerceAtLeast(1), source.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888
+        )
+        layerBitmaps[id] = bmp
+        layers = layers + LayerDef(id = id, name = "رسم " + (layers.size + 1), srcPath = "draw:" + id, scale = 1f)
+        drawLayerId = id
+        selectedLayerId = id
+        touchLayers()
+        return id
+    }
+
+    /** Draws a segment in document fractions, so the stroke matches the preview. */
+    fun paintStroke(fx0: Float, fy0: Float, fx1: Float, fy1: Float) {
+        val id = ensureDrawLayer()
+        val bmp = layerBitmaps[id] ?: return
+        val def = layers.firstOrNull { it.id == id } ?: return
+        if (def.locked) return
+        val w = bmp.width.toFloat()
+        val h = bmp.height.toFloat()
+        val canvas = android.graphics.Canvas(bmp)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+            strokeWidth = (drawSize * w).coerceAtLeast(1f)
+            if (drawErase) {
+                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+                alpha = 255
+            } else {
+                color = drawColor
+                alpha = 255
+            }
+        }
+        canvas.drawLine(fx0 * w, fy0 * h, fx1 * w, fy1 * h, paint)
+        layerKey++
+        dirty = true
+    }
+
+    fun clearDrawLayer() {
+        val bmp = layerBitmaps[drawLayerId] ?: return
+        bmp.eraseColor(0)
+        layerKey++
+        dirty = true
+    }
 
     // ---- layer groups ----
 

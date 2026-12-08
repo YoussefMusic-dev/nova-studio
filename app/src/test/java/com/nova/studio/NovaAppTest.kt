@@ -355,4 +355,21 @@ class NovaAppTest {
         assertEquals(300, blank.width)
         assertEquals(Color.rgb(1, 2, 3), blank.getPixel(10, 10))
     }
+
+    @Test
+    fun drawingPaintsIntoALayerThatComposites() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        src.eraseColor(Color.rgb(0, 0, 0))
+        val vm = EditorVm(ctx, src, src)
+        vm.drawColor = Color.rgb(255, 0, 0)
+        vm.drawSize = 0.1f
+        vm.paintStroke(0.2f, 0.5f, 0.8f, 0.5f)
+        assertEquals("one drawing layer", 1, vm.layers.size)
+        val out = vm.compositeLayers(Bitmap.createBitmap(src))
+        val on = out.getPixel(50, 50)
+        assertTrue("stroke should be visible, red=" + Color.red(on), Color.red(on) > 150)
+        val off = out.getPixel(4, 4)
+        assertTrue("off the stroke stays black, red=" + Color.red(off), Color.red(off) < 40)
+    }
 }
