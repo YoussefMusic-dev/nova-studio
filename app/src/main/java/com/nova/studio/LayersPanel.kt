@@ -3,29 +3,40 @@ package com.nova.studio
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.nova.studio.engine.BlendMode
 import kotlinx.coroutines.launch
 
@@ -49,6 +60,9 @@ fun LayersPanel(vm: EditorVm) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { picker.launch("image/*") }) {
                 Text("+ صورة كطبقة", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            TextButton(onClick = { vm.addTextLayer() }) {
+                Text("نص", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             val sel = vm.selectedLayerId
             if (sel > 0) {
@@ -101,6 +115,10 @@ fun LayersPanel(vm: EditorVm) {
             }
         }
         val sel = vm.layers.firstOrNull { it.id == vm.selectedLayerId } ?: return@Column
+        if (sel.text != null) {
+            TextDialogButton(vm, sel)
+            LSlider("حجم النص", sel.fontSize, 0.02f..0.3f) { vm.setLayerFontSize(sel.id, it) }
+        }
         LSlider("شفافية", sel.opacity, 0f..1f) { vm.setLayerOpacity(sel.id, it) }
         LSlider("حجم", sel.scale, 0.05f..2f) { vm.setLayerScale(sel.id, it) }
         LSlider("دوران", sel.rot, -180f..180f) { vm.setLayerRot(sel.id, it) }
@@ -159,5 +177,50 @@ private fun LSlider(
     ) {
         Text(label, color = LDim, fontSize = 12.sp, modifier = Modifier.width(52.dp))
         Slider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = true }) {
+        Text("تعديل النص", color = LAccent, fontSize = 13.sp)
+    }
+    if (open) {
+        var draft by remember(sel.id) { mutableStateOf(sel.text ?: "") }
+        Dialog(onDismissRequest = { open = false }) {
+            Surface(color = LCard, shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it; vm.setLayerText(sel.id, it) },
+                        label = { Text("النص", color = LDim) },
+                        textStyle = LocalTextStyle.current.copy(color = LText, textAlign = TextAlign.End),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.padding(top = 8.dp)) {
+                        TextButton(onClick = { vm.toggleLayerBold(sel.id) }) {
+                            Text(if (sel.bold) "عريض ✓" else "عريض", color = LText, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { vm.toggleLayerShadow(sel.id) }) {
+                            Text(if (sel.shadow) "ظل ✓" else "ظل", color = LText, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { open = false }) {
+                            Text("تم", color = LAccent, fontSize = 13.sp)
+                        }
+                    }
+                    Row(Modifier.padding(top = 4.dp)) {
+                        for (c in listOf(0xFFFFFFFF, 0xFF000000, 0xFF7C5CFF, 0xFFFF5252, 0xFFFFD54F, 0xFF4FC3F7)) {
+                            Box(
+                                Modifier.padding(4.dp)
+                                    .size(26.dp)
+                                    .background(Color(c.toInt()), RoundedCornerShape(50))
+                                    .clickable { vm.setLayerColor(sel.id, c.toInt()) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

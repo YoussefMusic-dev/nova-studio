@@ -38,7 +38,14 @@ data class LayerDef(
     val rot: Float = 0f,
     val blend: BlendMode = BlendMode.Normal,
     /** True when this layer has a painted mask saved with the project. */
-    val hasMask: Boolean = false
+    val hasMask: Boolean = false,
+    /** Text layers carry their text here and have no image of their own. */
+    val text: String? = null,
+    /** Text size as a fraction of the document width. */
+    val fontSize: Float = 0.08f,
+    val color: Int = 0xFFFFFFFF.toInt(),
+    val bold: Boolean = false,
+    val shadow: Boolean = false
 )
 
 data class NovaDocument(

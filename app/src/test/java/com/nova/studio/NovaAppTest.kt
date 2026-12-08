@@ -296,4 +296,24 @@ class NovaAppTest {
         assertEquals("masked side stays base", 0, Color.red(out.getPixel(5, 20)))
         assertEquals("visible side takes the layer", 200, Color.red(out.getPixel(35, 20)))
     }
+
+    @Test
+    fun textLayerRendersAndComposites() {
+        val def = LayerDef(id = 300, name = "نص 1", text = "نوفا ستوديو", scale = 1f, fontSize = 0.15f)
+        val bmp = TextRender.toBitmap(def, 400)
+        assertTrue("text bitmap should have a size", bmp.width > 50 && bmp.height > 10)
+        var lit = 0
+        for (y in 0 until bmp.height) for (x in 0 until bmp.width) {
+            if (Color.alpha(bmp.getPixel(x, y)) > 40) lit++
+        }
+        assertTrue("text should draw pixels, got " + lit, lit > 200)
+        val base = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(0, 0, 0))
+        val out = Renderer.applyLayers(base, listOf(Triple(def, bmp, null)))
+        var changed = 0
+        for (y in 0 until out.height) for (x in 0 until out.width) {
+            if (Color.red(out.getPixel(x, y)) > 40) changed++
+        }
+        assertTrue("text should appear over the base, got " + changed, changed > 200)
+    }
 }

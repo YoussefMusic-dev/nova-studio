@@ -254,18 +254,49 @@ class EditorVm(
 
     fun setLayerCenter(id: Int, cx: Float, cy: Float) = updateLayer(id) { it.copy(cx = cx, cy = cy) }
 
-    /** Draws the visible image layers over a rendered base. */
+    /** Draws the visible image and text layers over a rendered base. */
     fun compositeLayers(base: Bitmap): Bitmap {
         if (layers.isEmpty()) return base
         val items = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
         for (d in layers) {
-            if (!d.visible || d.opacity <= 0f || d.srcPath == null) continue
-            val b = layerBitmaps[d.id] ?: continue
+            if (!d.visible || d.opacity <= 0f) continue
+            val b = if (d.text != null) {
+                TextRender.toBitmap(d, base.width)
+            } else {
+                if (d.srcPath == null) continue
+                layerBitmaps[d.id] ?: continue
+            }
             items.add(Triple(d, b, layerMasks[d.id]))
         }
         if (items.isEmpty()) return base
         return Renderer.applyLayers(base, items)
     }
+
+    // ---- text layers ----
+
+    fun addTextLayer(text: String = "اكتب هنا") {
+        val id = nextLayerId++
+        layers = layers + LayerDef(
+            id = id,
+            name = "نص " + (layers.size + 1),
+            text = text,
+            scale = 1f,
+            cx = 0.5f,
+            cy = 0.5f
+        )
+        selectedLayerId = id
+        touchLayers()
+    }
+
+    fun setLayerText(id: Int, text: String) = updateLayer(id) { it.copy(text = text) }
+
+    fun setLayerFontSize(id: Int, v: Float) = updateLayer(id) { it.copy(fontSize = v.coerceIn(0.01f, 0.4f)) }
+
+    fun setLayerColor(id: Int, c: Int) = updateLayer(id) { it.copy(color = c) }
+
+    fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
+
+    fun toggleLayerShadow(id: Int) = updateLayer(id) { it.copy(shadow = !it.shadow) }
 
     // ---- layer masks ----
 

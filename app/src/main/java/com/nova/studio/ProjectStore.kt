@@ -137,7 +137,9 @@ object ProjectStore {
         json.put(
             "layers",
             ProjectCodec.layersJson(
-                layers.filter { l -> l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists() }
+                layers.filter { l ->
+                    (l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists()) || l.text != null
+                }
                     .map { l -> if (File(dir, "mask_" + l.id + ".png").exists()) l.copy(hasMask = true) else l.copy(hasMask = false) }
             )
         )
@@ -188,7 +190,7 @@ object ProjectStore {
         return LoadedProject(
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
             o.optString("name", "مشروع"),
-            layers.filter { maps.containsKey(it.id) }, maps, masks
+            layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks
         )
     }
 
@@ -255,7 +257,7 @@ object ProjectCodec {
     fun layersJson(layers: List<LayerDef>): JSONArray {
         val arr = JSONArray()
         for (l in layers) {
-            if (l.srcPath == null) continue
+            if (l.srcPath == null && l.text == null) continue
             val o = JSONObject()
             o.put("id", l.id)
             o.put("name", l.name)
@@ -267,6 +269,11 @@ object ProjectCodec {
             o.put("rot", l.rot.toDouble())
             o.put("blend", l.blend.name)
             o.put("mask", l.hasMask)
+            l.text?.let { o.put("text", it) }
+            o.put("fontSize", l.fontSize.toDouble())
+            o.put("color", l.color)
+            o.put("bold", l.bold)
+            o.put("shadow", l.shadow)
             arr.put(o)
         }
         return arr
@@ -291,7 +298,12 @@ object ProjectCodec {
                     scale = l.optDouble("scale", 1.0).toFloat(),
                     rot = l.optDouble("rot", 0.0).toFloat(),
                     blend = try { BlendMode.valueOf(l.optString("blend", "Normal")) } catch (t: Throwable) { BlendMode.Normal },
-                    hasMask = l.optBoolean("mask", false)
+                    hasMask = l.optBoolean("mask", false),
+                    text = if (l.has("text")) l.optString("text", "") else null,
+                    fontSize = l.optDouble("fontSize", 0.08).toFloat(),
+                    color = l.optInt("color", 0xFFFFFFFF.toInt()),
+                    bold = l.optBoolean("bold", false),
+                    shadow = l.optBoolean("shadow", false)
                 )
             )
         }
