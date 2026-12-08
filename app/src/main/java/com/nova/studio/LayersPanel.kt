@@ -211,6 +211,24 @@ private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
         Text(Ui.t("تعديل النص", "Edit text"), color = LAccent, fontSize = 13.sp)
     }
     if (open) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val fontPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        try {
+                            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        } catch (t: Throwable) {
+                            null
+                        }
+                    }
+                    if (bytes != null) vm.importFont(uri.lastPathSegment ?: "font.ttf", bytes)
+                }
+            }
+        }
         var draft by remember(sel.id) { mutableStateOf(sel.text ?: "") }
         Dialog(onDismissRequest = { open = false }) {
             Surface(color = LCard, shape = RoundedCornerShape(14.dp)) {
@@ -231,6 +249,30 @@ private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
                         }
                         TextButton(onClick = { open = false }) {
                             Text(Ui.t("تم", "Done"), color = LAccent, fontSize = 13.sp)
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 4.dp)
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        val fonts = Fonts.bundled.map { it.id to Fonts.label(it.id) } +
+                            Fonts.imported(ctx).map { it.first to it.second }
+                        for ((fid, flabel) in fonts) {
+                            val on = sel.fontId == fid
+                            Surface(
+                                color = if (on) LAccent else LCard,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.padding(horizontal = 3.dp)
+                                    .clickable { vm.setLayerFont(sel.id, fid) }
+                            ) {
+                                Text(
+                                    flabel, color = if (on) Color.White else LText, fontSize = 11.sp,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                        TextButton(onClick = { fontPicker.launch("*/*") }) {
+                            Text("+ " + Ui.t("خط", "Font"), color = LAccent, fontSize = 11.sp)
                         }
                     }
                     Row(Modifier.padding(top = 4.dp)) {

@@ -288,7 +288,7 @@ class EditorVm(
             if (effOpacity <= 0f) continue
             val d2 = if (effOpacity == d.opacity) d else d.copy(opacity = effOpacity)
             val b = if (d.text != null) {
-                TextRender.toBitmap(d, base.width)
+                TextRender.toBitmap(d, base.width, Fonts.typeface(appContext, d.fontId))
             } else {
                 if (d.srcPath == null) continue
                 layerBitmaps[d.id] ?: continue
@@ -320,6 +320,20 @@ class EditorVm(
     fun setLayerFontSize(id: Int, v: Float) = updateLayer(id) { it.copy(fontSize = v.coerceIn(0.01f, 0.4f)) }
 
     fun setLayerColor(id: Int, c: Int) = updateLayer(id) { it.copy(color = c) }
+
+    fun setLayerFont(id: Int, fontId: String) = updateLayer(id) { it.copy(fontId = fontId) }
+
+    /** Imports a font file chosen by the user and applies it to the selected layer. */
+    suspend fun importFont(name: String, bytes: ByteArray) {
+        val id = Fonts.import(appContext, name, bytes)
+        if (id == null) {
+            message = Ui.t("الخط مش صالح", "That font file is not usable")
+            return
+        }
+        val sel = selectedLayerId
+        if (sel > 0) setLayerFont(sel, id)
+        message = Ui.t("اتضاف الخط", "Font added")
+    }
 
     fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
 

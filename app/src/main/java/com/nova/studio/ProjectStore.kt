@@ -366,6 +366,7 @@ object ProjectCodec {
             o.put("color", l.color)
             o.put("bold", l.bold)
             o.put("shadow", l.shadow)
+            o.put("fontId", l.fontId)
             o.put("groupId", l.groupId)
             o.put("locked", l.locked)
             o.put("clipTo", l.clipTo)
@@ -399,6 +400,7 @@ object ProjectCodec {
                     color = l.optInt("color", 0xFFFFFFFF.toInt()),
                     bold = l.optBoolean("bold", false),
                     shadow = l.optBoolean("shadow", false),
+                    fontId = l.optString("fontId", ""),
                     groupId = l.optInt("groupId", 0),
                     locked = l.optBoolean("locked", false),
                     clipTo = l.optInt("clipTo", 0)

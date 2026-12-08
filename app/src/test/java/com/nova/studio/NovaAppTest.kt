@@ -499,4 +499,34 @@ class NovaAppTest {
         Ui.setDark(ctx, true)
         assertTrue(Ui.paletteNow.isDark)
     }
+
+    @Test
+    fun bundledFontsLoadAndRenderDifferently() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val amiri = Fonts.typeface(ctx, "amiri")
+        assertNotNull("Amiri should load from assets", amiri)
+        val cairo = Fonts.typeface(ctx, "cairo")
+        assertNotNull("Cairo should load from assets", cairo)
+        val def = LayerDef(
+            id = 900, text = "نوفا ستوديو", scale = 1f, fontSize = 0.14f,
+            color = Color.rgb(20, 20, 30)
+        )
+        val plain = TextRender.toBitmap(def, 400, null)
+        val withFont = TextRender.toBitmap(def, 400, amiri)
+        var diff = 0
+        val w = minOf(plain.width, withFont.width)
+        val h = minOf(plain.height, withFont.height)
+        for (y in 0 until h) for (x in 0 until w) {
+            if (plain.getPixel(x, y) != withFont.getPixel(x, y)) diff++
+        }
+        assertTrue("the bundled font should change the glyphs, diff=" + diff, diff > 100)
+        // write it out so the shape can be looked at
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-font-amiri.png").outputStream().use {
+            withFont.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        java.io.File(dir, "nova-font-system.png").outputStream().use {
+            plain.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }

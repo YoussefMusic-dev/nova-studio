@@ -46,6 +46,8 @@ data class LayerDef(
     val color: Int = 0xFFFFFFFF.toInt(),
     val bold: Boolean = false,
     val shadow: Boolean = false,
+    /** Empty means the system font; otherwise a bundled or imported font id. */
+    val fontId: String = "",
     /** 0 means no group; otherwise the id of the layer group this layer belongs to. */
     val groupId: Int = 0,
     /** A locked layer keeps its position, size, rotation and opacity. */

@@ -12,7 +12,7 @@ import android.graphics.Typeface
  */
 object TextRender {
 
-    fun toBitmap(def: LayerDef, docW: Int): Bitmap {
+    fun toBitmap(def: LayerDef, docW: Int, custom: Typeface? = null): Bitmap {
         val text = (def.text ?: "").ifEmpty { "نص" }
         val w = (def.scale.coerceIn(0.05f, 3f) * docW).toInt().coerceIn(32, 4096)
         val sizePx = (def.fontSize * docW).coerceIn(6f, 600f)
@@ -20,7 +20,7 @@ object TextRender {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = sizePx
             color = def.color
-            typeface = if (def.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = custom ?: if (def.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             textAlign = Paint.Align.CENTER
             if (def.shadow) setShadowLayer(sizePx * 0.07f, sizePx * 0.03f, sizePx * 0.03f, 0xB3000000.toInt())
         }
