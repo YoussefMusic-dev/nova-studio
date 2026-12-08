@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -283,6 +285,7 @@ private fun HomeScreen(
     onOpen: (ProjectInfo) -> Unit,
     onDelete: (ProjectInfo) -> Unit
 ) {
+    var templateCat by remember { mutableStateOf("الكل") }
     Column(
         Modifier.fillMaxSize().background(Bg).padding(horizontal = 22.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -351,7 +354,26 @@ private fun HomeScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Design.templates.forEach { tpl ->
+            Design.categories.forEach { cat ->
+                val on = cat == templateCat
+                Surface(
+                    color = if (on) Accent else CardColor,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.clickable { templateCat = cat }
+                ) {
+                    Text(
+                        cat, color = if (on) Color.White else TextDim, fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(Design.inCategory(templateCat), key = { it.id }) { tpl ->
                 TemplateCard(tpl) { onTemplate(tpl) }
             }
         }

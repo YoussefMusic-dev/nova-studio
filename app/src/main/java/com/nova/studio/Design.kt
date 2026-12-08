@@ -28,7 +28,8 @@ data class Template(
     val w: Int,
     val h: Int,
     val bg: Int,
-    val texts: List<TextSpec>
+    val texts: List<TextSpec>,
+    val category: String = "سوشيال"
 )
 
 object Design {
@@ -45,10 +46,11 @@ object Design {
     )
 
     private fun t(
-        id: String, label: String, w: Int, h: Int, bg: Int, texts: List<TextSpec>
-    ) = Template(id, label, w, h, bg, texts)
+        id: String, label: String, w: Int, h: Int, bg: Int, texts: List<TextSpec>,
+        category: String = "سوشيال"
+    ) = Template(id, label, w, h, bg, texts, category)
 
-    val templates = listOf(
+    private val baseTemplates = listOf(
         t(
             "post-dark", "بوست داكن", 1080, 1080, 0xFF101018.toInt(),
             listOf(
@@ -131,8 +133,215 @@ object Design {
                 TextSpec("«الجملة اللي تحبها»", 0.5f, 0.45f, 0.075f, 0xFFFFFFFF.toInt()),
                 TextSpec("— المصدر", 0.5f, 0.62f, 0.03f, 0xFF9C8CFF.toInt(), false)
             )
+        ),
+        t(
+            "story-countdown", "ستوري عد تنازلي", 1080, 1920, 0xFF1E0B2E.toInt(),
+            listOf(
+                TextSpec("العد التنازلي", 0.5f, 0.32f, 0.09f, 0xFFFFFFFF.toInt()),
+                TextSpec("٣ أيام متبقية", 0.5f, 0.46f, 0.13f, 0xFFFFD54F.toInt()),
+                TextSpec("لا تفوّتها", 0.5f, 0.60f, 0.04f, 0xFFC9C4E0.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "post-tip", "بوست نصيحة", 1080, 1080, 0xFF0F2A22.toInt(),
+            listOf(
+                TextSpec("نصيحة اليوم", 0.5f, 0.28f, 0.07f, 0xFF8FE3B8.toInt()),
+                TextSpec("اكتب النصيحة هنا", 0.5f, 0.46f, 0.075f, 0xFFFFFFFF.toInt()),
+                TextSpec("NOVA Studio", 0.5f, 0.82f, 0.03f, 0xFF9A9AA8.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "story-question", "ستوري سؤال", 1080, 1920, 0xFF2A1030.toInt(),
+            listOf(
+                TextSpec("سؤال", 0.5f, 0.34f, 0.10f, 0xFFFFFFFF.toInt()),
+                TextSpec("اسألني أي حاجة", 0.5f, 0.50f, 0.06f, 0xFFFFD54F.toInt()),
+                TextSpec("الرد في الستوري", 0.5f, 0.60f, 0.032f, 0xFFC9C4E0.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "reel-cover", "غلاف ريل", 1080, 1920, 0xFF101018.toInt(),
+            listOf(
+                TextSpec("ريل جديد", 0.5f, 0.30f, 0.08f, 0xFF9C8CFF.toInt()),
+                TextSpec("عنوان الفيديو", 0.5f, 0.44f, 0.10f, 0xFFFFFFFF.toInt()),
+                TextSpec("شاهد الآن", 0.5f, 0.80f, 0.04f, 0xFFFFFFFF.toInt())
+            ), "سوشيال"
+        ),
+        t(
+            "invoice-simple", "فاتورة", 1050, 1488, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("فاتورة", 0.5f, 0.12f, 0.06f, 0xFF111118.toInt()),
+                TextSpec("رقم الفاتورة ٠٠١", 0.5f, 0.19f, 0.026f, 0xFF5A5A66.toInt(), false),
+                TextSpec("الإجمالي", 0.5f, 0.55f, 0.045f, 0xFF111118.toInt()),
+                TextSpec("شكراً لتعاملكم", 0.5f, 0.86f, 0.024f, 0xFF5A5A66.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "proposal-cover", "غلاف عرض", 1754, 2480, 0xFF0D1B2A.toInt(),
+            listOf(
+                TextSpec("عرض مشروع", 0.5f, 0.30f, 0.085f, 0xFFFFFFFF.toInt()),
+                TextSpec("مقدم إلى: اسم العميل", 0.5f, 0.45f, 0.032f, 0xFF9CC4E4.toInt(), false),
+                TextSpec("إعداد: اسمك", 0.5f, 0.52f, 0.03f, 0xFF9CC4E4.toInt(), false),
+                TextSpec("٢٠٢٦", 0.5f, 0.84f, 0.028f, 0xFF5A6A7A.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "agenda-slide", "شريحة أجندة", 1920, 1080, 0xFFF7F7FA.toInt(),
+            listOf(
+                TextSpec("الأجندة", 0.5f, 0.16f, 0.055f, 0xFF111118.toInt()),
+                TextSpec("١. المقدمة", 0.22f, 0.40f, 0.03f, 0xFF3A3A46.toInt(), false),
+                TextSpec("٢. العرض", 0.22f, 0.54f, 0.03f, 0xFF3A3A46.toInt(), false),
+                TextSpec("٣. الخلاصة", 0.22f, 0.68f, 0.03f, 0xFF3A3A46.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "report-cover", "غلاف تقرير", 1754, 2480, 0xFF1A1A24.toInt(),
+            listOf(
+                TextSpec("تقرير", 0.5f, 0.34f, 0.09f, 0xFFFFFFFF.toInt()),
+                TextSpec("العنوان الفرعي", 0.5f, 0.44f, 0.03f, 0xFFB9B9C6.toInt(), false),
+                TextSpec("٢٠٢٦", 0.5f, 0.80f, 0.026f, 0xFF6A6A78.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "wedding", "دعوة زفاف", 1080, 1440, 0xFFF7EDE2.toInt(),
+            listOf(
+                TextSpec("حفل زفاف", 0.5f, 0.24f, 0.07f, 0xFF3B2F2F.toInt()),
+                TextSpec("الاسم الأول", 0.5f, 0.44f, 0.055f, 0xFF6B5B4F.toInt()),
+                TextSpec("والاسم الثاني", 0.5f, 0.53f, 0.055f, 0xFF6B5B4F.toInt()),
+                TextSpec("التاريخ · المكان", 0.5f, 0.78f, 0.026f, 0xFF6B5B4F.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "birthday", "عيد ميلاد", 1080, 1080, 0xFFFFD8E4.toInt(),
+            listOf(
+                TextSpec("عيد ميلاد سعيد", 0.5f, 0.40f, 0.085f, 0xFF6B1330.toInt()),
+                TextSpec("كل سنة وأنت طيب", 0.5f, 0.55f, 0.038f, 0xFF9B3352.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "ramadan", "رمضان كريم", 1080, 1920, 0xFF0B1F1A.toInt(),
+            listOf(
+                TextSpec("رمضان كريم", 0.5f, 0.38f, 0.11f, 0xFFFFD54F.toInt()),
+                TextSpec("أهلاً بشهر الخير", 0.5f, 0.52f, 0.04f, 0xFFD8E8DC.toInt(), false),
+                TextSpec("كل عام وأنتم بخير", 0.5f, 0.78f, 0.032f, 0xFF9AB8A4.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "eid", "عيد مبارك", 1080, 1080, 0xFF14261E.toInt(),
+            listOf(
+                TextSpec("عيد مبارك", 0.5f, 0.42f, 0.10f, 0xFFFFE082.toInt()),
+                TextSpec("كل عام وأنتم بخير", 0.5f, 0.58f, 0.035f, 0xFFCFE3D6.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "congrats", "تهنئة", 1080, 1080, 0xFF1B1430.toInt(),
+            listOf(
+                TextSpec("مبروك", 0.5f, 0.38f, 0.12f, 0xFF9C8CFF.toInt()),
+                TextSpec("بالتوفيق في اللي جاي", 0.5f, 0.55f, 0.035f, 0xFFE0DCFF.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "condolence", "عزاء", 1080, 1080, 0xFF17181C.toInt(),
+            listOf(
+                TextSpec("إنا لله وإنا إليه راجعون", 0.5f, 0.40f, 0.055f, 0xFFE8E8EC.toInt()),
+                TextSpec("خالص العزاء", 0.5f, 0.58f, 0.032f, 0xFF9A9AA8.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "price-list", "قائمة أسعار", 1080, 1350, 0xFF0F0F14.toInt(),
+            listOf(
+                TextSpec("قائمة الأسعار", 0.5f, 0.14f, 0.06f, 0xFFFFFFFF.toInt()),
+                TextSpec("المنتج الأول · ١٠٠", 0.5f, 0.34f, 0.034f, 0xFFB9B9C6.toInt(), false),
+                TextSpec("المنتج الثاني · ٢٠٠", 0.5f, 0.46f, 0.034f, 0xFFB9B9C6.toInt(), false),
+                TextSpec("المنتج الثالث · ٣٠٠", 0.5f, 0.58f, 0.034f, 0xFFB9B9C6.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "product-promo", "عرض منتج", 1080, 1080, 0xFFFFF3E0.toInt(),
+            listOf(
+                TextSpec("منتج جديد", 0.5f, 0.30f, 0.07f, 0xFF4A2C0F.toInt()),
+                TextSpec("خصم ٢٠٪", 0.5f, 0.48f, 0.11f, 0xFFC2410C.toInt()),
+                TextSpec("اطلب الآن", 0.5f, 0.78f, 0.035f, 0xFF4A2C0F.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "discount-badge", "خصم", 1080, 1080, 0xFFE91E63.toInt(),
+            listOf(
+                TextSpec("٥٠٪ خصم", 0.5f, 0.42f, 0.13f, 0xFFFFFFFF.toInt()),
+                TextSpec("على كل المنتجات", 0.5f, 0.58f, 0.04f, 0xFFFFE3EE.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "new-arrival", "وصل حديثاً", 1080, 1350, 0xFF12131A.toInt(),
+            listOf(
+                TextSpec("وصل حديثاً", 0.5f, 0.16f, 0.055f, 0xFF9C8CFF.toInt()),
+                TextSpec("اسم المنتج", 0.5f, 0.50f, 0.075f, 0xFFFFFFFF.toInt()),
+                TextSpec("السعر", 0.5f, 0.62f, 0.035f, 0xFFB9B9C6.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "menu-restaurant", "منيو مطعم", 1080, 1920, 0xFF1C1410.toInt(),
+            listOf(
+                TextSpec("قائمة الطعام", 0.5f, 0.14f, 0.06f, 0xFFFFE0B2.toInt()),
+                TextSpec("المقبلات", 0.5f, 0.34f, 0.034f, 0xFFFFB74D.toInt()),
+                TextSpec("الأطباق الرئيسية", 0.5f, 0.56f, 0.034f, 0xFFFFB74D.toInt()),
+                TextSpec("الحلويات", 0.5f, 0.78f, 0.034f, 0xFFFFB74D.toInt())
+            ), "متجر"
+        ),
+        t(
+            "certificate", "شهادة تقدير", 1754, 1240, 0xFFFDFBF4.toInt(),
+            listOf(
+                TextSpec("شهادة تقدير", 0.5f, 0.16f, 0.055f, 0xFF1B1B22.toInt()),
+                TextSpec("يُمنح هذا التقدير لـ", 0.5f, 0.34f, 0.024f, 0xFF5A5A66.toInt(), false),
+                TextSpec("الاسم", 0.5f, 0.48f, 0.06f, 0xFF1B1B22.toInt()),
+                TextSpec("تقديراً لجهوده المتميزة", 0.5f, 0.66f, 0.024f, 0xFF5A5A66.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "lesson-slide", "شريحة درس", 1920, 1080, 0xFF0B1A2A.toInt(),
+            listOf(
+                TextSpec("الدرس الأول", 0.5f, 0.16f, 0.05f, 0xFF64B5F6.toInt()),
+                TextSpec("العنوان الفرعي", 0.5f, 0.30f, 0.03f, 0xFFFFFFFF.toInt()),
+                TextSpec("النقطة الأولى", 0.22f, 0.55f, 0.028f, 0xFFB0BEC5.toInt(), false),
+                TextSpec("النقطة الثانية", 0.22f, 0.68f, 0.028f, 0xFFB0BEC5.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "course-cover", "غلاف كورس", 1080, 1350, 0xFF241033.toInt(),
+            listOf(
+                TextSpec("كورس جديد", 0.5f, 0.22f, 0.055f, 0xFFCE93D8.toInt()),
+                TextSpec("اسم الكورس", 0.5f, 0.44f, 0.085f, 0xFFFFFFFF.toInt()),
+                TextSpec("المدة · المستوى", 0.5f, 0.58f, 0.028f, 0xFFB39DDB.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "quiz-slide", "شريحة سؤال", 1920, 1080, 0xFFF2F4F8.toInt(),
+            listOf(
+                TextSpec("سؤال ١", 0.5f, 0.14f, 0.045f, 0xFF3A3A46.toInt()),
+                TextSpec("اكتب السؤال هنا", 0.5f, 0.34f, 0.05f, 0xFF111118.toInt()),
+                TextSpec("أ) الخيار الأول", 0.30f, 0.60f, 0.028f, 0xFF3A3A46.toInt(), false),
+                TextSpec("ب) الخيار الثاني", 0.30f, 0.72f, 0.028f, 0xFF3A3A46.toInt(), false)
+            ), "تعليم"
         )
     )
+
+    private val categoryOf = mapOf(
+        "poster-event" to "أعمال",
+        "card-business" to "أعمال",
+        "book-cover" to "أعمال",
+        "slides-title" to "أعمال",
+        "cv-header" to "أعمال",
+        "invitation" to "مناسبات"
+    )
+
+    val templates: List<Template> = baseTemplates.map {
+        it.copy(category = categoryOf[it.id] ?: it.category)
+    }
+
+    /** Filter chips on the home screen; "الكل" shows everything. */
+    val categories: List<String> = listOf("الكل") + templates.map { it.category }.distinct()
+
+    fun inCategory(category: String): List<Template> =
+        if (category == "الكل") templates else templates.filter { it.category == category }
 
     /** A blank canvas as a document background. */
     fun blank(w: Int, h: Int, color: Int = 0xFFFFFFFF.toInt()): Bitmap {

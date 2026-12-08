@@ -665,4 +665,47 @@ class NovaAppTest {
             withFrames.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun templateLibraryIsBroadAndBuilds() {
+        val all = Design.templates
+        assertTrue("library should be broad, got " + all.size, all.size >= 30)
+        assertEquals("ids unique", all.size, all.map { it.id }.distinct().size)
+        assertTrue("categories", Design.categories.size >= 5)
+        Design.categories.drop(1).forEach { cat ->
+            val items = Design.inCategory(cat)
+            assertTrue("category " + cat + " has " + items.size, items.size >= 3)
+        }
+        assertEquals("filter total", all.size, Design.inCategory("الكل").size)
+        all.forEach { tpl ->
+            assertTrue(tpl.label.isNotBlank() && tpl.texts.isNotEmpty())
+            val (bg, layers) = Design.build(tpl)
+            assertEquals("bg size " + tpl.id, tpl.w, bg.width)
+            assertEquals(tpl.h, bg.height)
+            assertEquals("one layer per text " + tpl.id, tpl.texts.size, layers.size)
+        }
+        // contact sheet: one template per category, side by side, for a visual check
+        val perCat = Design.categories.drop(1).map { cat -> Design.inCategory(cat).first() }
+        val cellW = 220
+        val cellH = 300
+        val sheet = Bitmap.createBitmap(cellW * perCat.size, cellH, Bitmap.Config.ARGB_8888)
+        sheet.eraseColor(Color.rgb(20, 20, 26))
+        perCat.forEachIndexed { i, tpl ->
+            val (bg, layers) = Design.build(tpl)
+            val scale = minOf(cellW.toFloat() / tpl.w, cellH.toFloat() / tpl.h) * 0.9f
+            val small = Bitmap.createScaledBitmap(
+                bg, maxOf(1, (tpl.w * scale).toInt()), maxOf(1, (tpl.h * scale).toInt()), true
+            )
+            val items = layers.map { d -> Triple(d, TextRender.toBitmap(d, small.width), null as IntArray?) }
+            val drawn = Renderer.applyLayers(small, items)
+            val c = android.graphics.Canvas(sheet)
+            val left = (i * cellW + (cellW - drawn.width) / 2).toFloat()
+            val top = ((cellH - drawn.height) / 2).toFloat()
+            c.drawBitmap(drawn, left, top, null)
+        }
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-template-sheet.png").outputStream().use {
+            sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }
