@@ -25,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,6 +92,47 @@ fun NovaRoot() {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
+    var pendingExport by remember { mutableStateOf<String?>(null) }
+
+    val createDoc = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val id = pendingExport
+        pendingExport = null
+        if (uri != null && id != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            ProjectStore.exportFile(context, id, out)
+                        }
+                    }
+                } catch (t: Throwable) {
+                    error = "تصدير المشروع فشل: " + (t.message ?: t.javaClass.simpleName)
+                }
+            }
+        }
+    }
+
+    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                loading = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            ProjectStore.importFile(context, input)
+                        }
+                    }
+                    projects = withContext(Dispatchers.IO) { ProjectStore.list(context) }
+                } catch (t: Throwable) {
+                    error = "استيراد المشروع فشل: " + (t.message ?: t.javaClass.simpleName)
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(editor) {
         projects = withContext(Dispatchers.IO) { ProjectStore.list(context) }
@@ -167,6 +209,8 @@ fun NovaRoot() {
                     null, null, preset.label, GeoState(), null
                 )
             },
+            onImport = { importDoc.launch("*/*") },
+            onExport = { info -> pendingExport = info.id; createDoc.launch(info.name + ".nova") },
             onDelete = { info ->
                 scope.launch {
                     withContext(Dispatchers.IO) { ProjectStore.delete(context, info.id) }
@@ -184,6 +228,8 @@ private fun HomeScreen(
     onTemplate: (Template) -> Unit,
     onCanvas: (CanvasPreset) -> Unit,
     onPick: () -> Unit,
+    onImport: () -> Unit,
+    onExport: (ProjectInfo) -> Unit,
     loading: Boolean,
     error: String?,
     projects: List<ProjectInfo>,
@@ -213,7 +259,11 @@ private fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 26.dp, vertical = 15.dp)
             )
         }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = { onImport() }) {
+            Text("استيراد مشروع (.nova)", color = TextDim, fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(14.dp))
         Text(
             "قوالب", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
@@ -277,7 +327,7 @@ private fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 projects.forEach { info ->
-                    ProjectRow(info, onOpen, onDelete)
+                    ProjectRow(info, onOpen, onDelete, onExport)
                 }
             }
         }
@@ -290,7 +340,12 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun ProjectRow(info: ProjectInfo, onOpen: (ProjectInfo) -> Unit, onDelete: (ProjectInfo) -> Unit) {
+private fun ProjectRow(
+    info: ProjectInfo,
+    onOpen: (ProjectInfo) -> Unit,
+    onDelete: (ProjectInfo) -> Unit,
+    onExport: (ProjectInfo) -> Unit
+) {
     val stamp = remember(info.modified) {
         SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(info.modified))
     }
@@ -306,6 +361,10 @@ private fun ProjectRow(info: ProjectInfo, onOpen: (ProjectInfo) -> Unit, onDelet
                     color = TextDim, fontSize = 11.sp
                 )
             }
+            Text(
+                "تصدير", color = TextDim, fontSize = 12.sp,
+                modifier = Modifier.clickable { onExport(info) }.padding(8.dp)
+            )
             Text(
                 "حذف", color = Color(0xFFFF8A8A), fontSize = 12.sp,
                 modifier = Modifier.clickable { onDelete(info) }.padding(8.dp)

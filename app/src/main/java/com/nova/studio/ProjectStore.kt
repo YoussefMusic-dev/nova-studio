@@ -206,6 +206,46 @@ object ProjectStore {
         )
     }
 
+    /** Writes a project folder as one .nova file (a zip) the user can keep or share. */
+    fun exportFile(ctx: Context, id: String, out: java.io.OutputStream) {
+        val dir = folder(ctx, id)
+        if (!File(dir, META).exists()) throw IOException("المشروع مش موجود")
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            dir.listFiles()?.forEach { f ->
+                if (!f.isFile) return@forEach
+                zip.putNextEntry(java.util.zip.ZipEntry(f.name))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** Imports a .nova file as a new project, never overwriting an existing one. */
+    fun importFile(ctx: Context, input: java.io.InputStream): String {
+        val id = "p" + System.currentTimeMillis()
+        val dir = folder(ctx, id)
+        dir.mkdirs()
+        try {
+            java.util.zip.ZipInputStream(input).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    // keep the flat name only, so an archive cannot write outside the folder
+                    val name = entry.name.substringAfterLast('/')
+                    if (!entry.isDirectory && name.isNotEmpty() && !name.contains("..")) {
+                        File(dir, name).outputStream().use { out -> zip.copyTo(out) }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+            if (!File(dir, META).exists()) throw IOException("الملف مش مشروع NOVA")
+            return id
+        } catch (t: Throwable) {
+            dir.deleteRecursively()
+            throw if (t is IOException) t else IOException(t.message ?: "استيراد فشل")
+        }
+    }
+
     fun delete(ctx: Context, id: String) {
         folder(ctx, id).deleteRecursively()
     }

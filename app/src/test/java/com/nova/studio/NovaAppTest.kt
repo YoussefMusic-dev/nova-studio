@@ -372,4 +372,28 @@ class NovaAppTest {
         val off = out.getPixel(4, 4)
         assertTrue("off the stroke stays black, red=" + Color.red(off), Color.red(off) < 40)
     }
+
+    @Test
+    fun projectFileExportAndImportRoundTrips() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val srcFile = java.io.File(ctx.cacheDir, "roundtrip.png")
+        val bmp = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.rgb(30, 60, 90))
+        srcFile.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val textLayer = LayerDef(id = 600, name = "نص", text = "مرحبا", fontSize = 0.1f)
+        val id = ProjectStore.save(
+            ctx, null, "مشروع ملف", android.net.Uri.fromFile(srcFile),
+            GeoState(), Adjust(), 40, 30, listOf(textLayer)
+        )
+        val bytes = java.io.ByteArrayOutputStream()
+        ProjectStore.exportFile(ctx, id, bytes)
+        assertTrue("archive should not be empty", bytes.size() > 100)
+        val imported = ProjectStore.importFile(ctx, java.io.ByteArrayInputStream(bytes.toByteArray()))
+        assertTrue("imported project must differ from the source", imported != id)
+        val all = ProjectStore.list(ctx)
+        assertTrue("imported project should be listed", all.any { it.id == imported })
+        assertTrue("source project should still be listed", all.any { it.id == id })
+        ProjectStore.delete(ctx, id)
+        ProjectStore.delete(ctx, imported)
+    }
 }
