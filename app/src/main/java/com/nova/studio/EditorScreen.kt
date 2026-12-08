@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -95,7 +96,8 @@ private enum class AspectPreset(val labelAr: String, val labelEn: String, val va
 @Composable
 fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize().background(Bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
+        val wide = EditorLayout.isWide(maxWidth.value.toInt())
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().background(Panel).padding(horizontal = 4.dp),
@@ -118,83 +120,21 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                     Text(Ui.t("تصدير", "Export"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF0A0A0D))) {
-                val boxW = constraints.maxWidth
-                val boxH = constraints.maxHeight
-                val mode = vm.previewMode
-                val cropKey: FloatArray? = if (mode == PreviewMode.Crop) null else vm.geo.crop
-                val quadKey: FloatArray? = if (mode == PreviewMode.Normal) vm.geo.quad else null
-                LaunchedEffect(
-                    vm.geo.rotation, vm.geo.flipH, vm.geo.flipV, cropKey, quadKey,
-                    vm.adjust, boxW, boxH, mode, vm.layerKey, vm.effectId, vm.effectAmount
-                ) {
-                    if (boxW <= 0 || boxH <= 0) return@LaunchedEffect
-                    delay(50)
-                    val bmp = withContext(Dispatchers.Default) {
-                        val base = Renderer.renderPreview(
-                            vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode,
-                            vm.effectId, vm.effectAmount
-                        )
-                        vm.compositeLayers(base)
-                    }
-                    vm.preview = bmp
-                }
-                val bmp = vm.preview
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Accent)
+            if (wide) {
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    CanvasBox(vm, Modifier.weight(1f).fillMaxHeight())
+                    Column(
+                        Modifier.width(EditorLayout.SIDE_PANEL_DP.dp)
+                            .fillMaxHeight().background(Panel)
+                    ) {
+                        ToolTabs(vm)
+                        Box(Modifier.weight(1f).fillMaxWidth()) { ToolPanel(vm, scope) }
                     }
                 }
-                if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)
-                if (bmp != null && mode == PreviewMode.Perspective) PerspectiveOverlay(vm, bmp.width, bmp.height)
-                if (bmp != null && vm.tool == Tool.Select) {
-                    SelectOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
-                }
-                if (bmp != null && vm.tool == Tool.Draw) {
-                    DrawOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
-                }
-                if (bmp != null && vm.maskPainting) {
-                    MaskOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
-                }
-                if (vm.saving) {
-                    Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = Accent)
-                            Spacer(Modifier.height(12.dp))
-                            Text(Ui.t("جاري التصدير…", "Exporting…"), color = TextMain, fontSize = 14.sp)
-                        }
-                    }
-                }
-                vm.busyLabel?.let { label ->
-                    Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp)) {
-                        Surface(color = CardColor, shape = RoundedCornerShape(10.dp)) {
-                            Text(label, color = TextMain, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
-                        }
-                    }
-                }
-            }
-            ToolTabs(vm)
-            Box(Modifier.fillMaxWidth().height(220.dp).background(Panel)) {
-                when (vm.tool) {
-                    Tool.Adjust -> AdjustPanel(vm, scope)
-                    Tool.Filters -> FiltersPanel(vm)
-                    Tool.Hsl -> HslPanel(vm)
-                    Tool.Curves -> CurvesPanel(vm)
-                    Tool.Crop -> CropPanel(vm, scope)
-                    Tool.Perspective -> PerspectivePanel(vm)
-                    Tool.Blur -> BlurPanel(vm)
-                    Tool.Layers -> LayersPanel(vm)
-                    Tool.Draw -> DrawPanel(vm)
-                    Tool.Effects -> EffectsPanel(vm)
-                    Tool.Select -> SelectPanel(vm)
-                }
+            } else {
+                CanvasBox(vm, Modifier.weight(1f).fillMaxWidth())
+                ToolTabs(vm)
+                Box(Modifier.fillMaxWidth().height(220.dp).background(Panel)) { ToolPanel(vm, scope) }
             }
         }
         vm.message?.let { msg ->
@@ -215,6 +155,92 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
         }
     }
     if (vm.showExport) ExportDialog(vm)
+}
+
+@Composable
+private fun CanvasBox(vm: EditorVm, modifier: Modifier) {
+BoxWithConstraints(modifier.background(Color(0xFF0A0A0D))) {
+            val boxW = constraints.maxWidth
+            val boxH = constraints.maxHeight
+            val mode = vm.previewMode
+            val cropKey: FloatArray? = if (mode == PreviewMode.Crop) null else vm.geo.crop
+            val quadKey: FloatArray? = if (mode == PreviewMode.Normal) vm.geo.quad else null
+            LaunchedEffect(
+                vm.geo.rotation, vm.geo.flipH, vm.geo.flipV, cropKey, quadKey,
+                vm.adjust, boxW, boxH, mode, vm.layerKey, vm.effectId, vm.effectAmount
+            ) {
+                if (boxW <= 0 || boxH <= 0) return@LaunchedEffect
+                delay(50)
+                val bmp = withContext(Dispatchers.Default) {
+                    val base = Renderer.renderPreview(
+                        vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode,
+                        vm.effectId, vm.effectAmount
+                    )
+                    vm.compositeLayers(base)
+                }
+                vm.preview = bmp
+            }
+            val bmp = vm.preview
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Accent)
+                }
+            }
+            if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)
+            if (bmp != null && mode == PreviewMode.Perspective) PerspectiveOverlay(vm, bmp.width, bmp.height)
+            if (bmp != null && vm.tool == Tool.Select) {
+                SelectOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
+            }
+            if (bmp != null && vm.tool == Tool.Draw) {
+                DrawOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
+            }
+            if (bmp != null && vm.maskPainting) {
+                MaskOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
+            }
+            if (vm.saving) {
+                Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Accent)
+                        Spacer(Modifier.height(12.dp))
+                        Text(Ui.t("جاري التصدير…", "Exporting…"), color = TextMain, fontSize = 14.sp)
+                    }
+                }
+            }
+            vm.busyLabel?.let { label ->
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp)) {
+                    Surface(color = CardColor, shape = RoundedCornerShape(10.dp)) {
+                        Text(label, color = TextMain, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
+                    }
+                }
+            }
+        }
+}
+
+@Composable
+private fun ToolPanel(vm: EditorVm, scope: kotlinx.coroutines.CoroutineScope) {
+    Column(Modifier.fillMaxSize()) {
+        when (vm.tool) {
+            Tool.Adjust -> AdjustPanel(vm, scope)
+            Tool.Filters -> FiltersPanel(vm)
+            Tool.Hsl -> HslPanel(vm)
+            Tool.Curves -> CurvesPanel(vm)
+            Tool.Crop -> CropPanel(vm, scope)
+            Tool.Perspective -> PerspectivePanel(vm)
+            Tool.Blur -> BlurPanel(vm)
+            Tool.Layers -> LayersPanel(vm)
+            Tool.Draw -> DrawPanel(vm)
+            Tool.Effects -> EffectsPanel(vm)
+            Tool.Select -> SelectPanel(vm)
+        }
+    
+    }
 }
 
 @Composable

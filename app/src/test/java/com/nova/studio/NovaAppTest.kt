@@ -708,4 +708,13 @@ class NovaAppTest {
             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun editorLayoutSwitchesAtTabletWidth() {
+        assertFalse("phone portrait is narrow", EditorLayout.isWide(411))
+        assertFalse(EditorLayout.isWide(EditorLayout.WIDE_MIN_DP - 1))
+        assertTrue("tablet is wide", EditorLayout.isWide(EditorLayout.WIDE_MIN_DP))
+        assertTrue(EditorLayout.isWide(1280))
+        assertTrue("side panel fits a tablet", EditorLayout.SIDE_PANEL_DP in 260..420)
+    }
 }
