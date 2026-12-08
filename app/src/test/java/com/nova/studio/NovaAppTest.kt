@@ -759,4 +759,19 @@ class NovaAppTest {
             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun whiteBalanceShiftsColourChannels() {
+        val grey = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
+        grey.eraseColor(Color.rgb(128, 128, 128))
+        val a = Adjust()
+        a.wbR = 1.3f
+        a.wbB = 0.7f
+        val warm = Renderer.renderFull(grey, GeoState(), a).getPixel(24, 24)
+        assertTrue("red rises, got " + Color.red(warm), Color.red(warm) > 140)
+        assertTrue("blue falls, got " + Color.blue(warm), Color.blue(warm) < 110)
+        assertTrue(Color.red(warm) > Color.blue(warm) + 30)
+        val neutral = Renderer.renderFull(grey, GeoState(), Adjust()).getPixel(24, 24)
+        assertTrue("neutral leaves grey alone, got " + Color.red(neutral), Math.abs(Color.red(neutral) - 128) <= 3)
+    }
 }

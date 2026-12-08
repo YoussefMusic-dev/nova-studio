@@ -313,6 +313,15 @@ private fun AdjustPanel(vm: EditorVm, scope: kotlinx.coroutines.CoroutineScope) 
         SliderRow(vm, Ui.t("التباين", "Contrast"), vm.adjust.contrast) { v -> vm.updateAdjust { it.contrast = v } }
         SliderRow(vm, Ui.t("التشبع", "Saturation"), vm.adjust.saturation) { v -> vm.updateAdjust { it.saturation = v } }
         SliderRow(vm, Ui.t("حرارة اللون", "Temperature"), vm.adjust.temperature) { v -> vm.updateAdjust { it.temperature = v } }
+        SliderRow(vm, Ui.t("توازن أبيض · أحمر", "White balance · red"), vm.adjust.wbR - 1f, -0.5f..0.5f) { v ->
+            vm.updateAdjust { it.wbR = 1f + v }
+        }
+        SliderRow(vm, Ui.t("توازن أبيض · أخضر", "White balance · green"), vm.adjust.wbG - 1f, -0.5f..0.5f) { v ->
+            vm.updateAdjust { it.wbG = 1f + v }
+        }
+        SliderRow(vm, Ui.t("توازن أبيض · أزرق", "White balance · blue"), vm.adjust.wbB - 1f, -0.5f..0.5f) { v ->
+            vm.updateAdjust { it.wbB = 1f + v }
+        }
         SliderRow(vm, Ui.t("الإبرازات", "Highlights"), vm.adjust.highlights) { v -> vm.updateAdjust { it.highlights = v } }
         SliderRow(vm, Ui.t("الظلال", "Shadows"), vm.adjust.shadows) { v -> vm.updateAdjust { it.shadows = v } }
         SliderRow(vm, Ui.t("الحدة", "Sharpness"), vm.adjust.sharpness, 0f..1f) { v -> vm.updateAdjust { it.sharpness = v } }
