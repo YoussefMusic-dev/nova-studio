@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -315,15 +319,7 @@ private fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Design.templates.forEach { tpl ->
-                Surface(
-                    color = CardColor, shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.clickable { onTemplate(tpl) }
-                ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text(tpl.label, color = TextMain, fontSize = 13.sp, maxLines = 1)
-                        Text("${tpl.w}×${tpl.h}", color = TextDim, fontSize = 11.sp)
-                    }
-                }
+                TemplateCard(tpl) { onTemplate(tpl) }
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -377,6 +373,49 @@ private fun HomeScreen(
             "النسخة الأولى: فتح صورة، قص وتدوير، منظور، سطوع وتباين وتشبع وحرارة و HSL ومنحنيات، حدة ووضوح وبلور، فلاتر، تراجع، حفظ مشروع، وتصدير PNG أو JPG أو WEBP بمقاس الأصل.",
             color = TextDim, fontSize = 11.sp, textAlign = TextAlign.Center
         )
+    }
+}
+
+/** A template card that shows the real rendered result, not a placeholder. */
+@Composable
+private fun TemplateCard(tpl: Template, onClick: () -> Unit) {
+    val thumb by androidx.compose.runtime.produceState<Bitmap?>(null, tpl.id) {
+        value = withContext(Dispatchers.Default) {
+            try {
+                val built = Design.build(tpl)
+                val targetW = 96
+                val targetH = max(1, (targetW.toFloat() * tpl.h / tpl.w).toInt())
+                val small = Bitmap.createScaledBitmap(built.first, targetW, targetH, true)
+                val items = built.second.map { d ->
+                    Triple(d, TextRender.toBitmap(d, small.width), null as IntArray?)
+                }
+                Renderer.applyLayers(small, items)
+            } catch (t: Throwable) {
+                null
+            }
+        }
+    }
+    Surface(
+        color = CardColor, shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.clickable { onClick() }
+    ) {
+        Column(Modifier.padding(6.dp)) {
+            val bmp = thumb
+            if (bmp != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = tpl.label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(112.dp).width(96.dp)
+                )
+            } else {
+                Box(Modifier.height(112.dp).width(96.dp).background(Color(0xFF26262E)))
+            }
+            Text(tpl.label, color = TextMain, fontSize = 12.sp, maxLines = 1,
+                modifier = Modifier.padding(top = 6.dp, start = 2.dp))
+            Text("${tpl.w}×${tpl.h}", color = TextDim, fontSize = 10.sp,
+                modifier = Modifier.padding(start = 2.dp))
+        }
     }
 }
 

@@ -444,4 +444,42 @@ class NovaAppTest {
             assertTrue("effect " + id + " should change pixels, changed " + diff, diff > 50)
         }
     }
+
+    @Test
+    fun templateThumbnailRendersItsText() {
+        val tpl = Design.templates.first()
+        val built = Design.build(tpl)
+        val small = Bitmap.createScaledBitmap(built.first, 96, 96, true)
+        val items = built.second.map { d ->
+            Triple(d, TextRender.toBitmap(d, small.width), null as IntArray?)
+        }
+        val out = Renderer.applyLayers(small, items)
+        var bright = 0
+        for (y in 0 until out.height) for (x in 0 until out.width) {
+            val p = out.getPixel(x, y)
+            if (Color.red(p) > 200 && Color.green(p) > 200 && Color.blue(p) > 200) bright++
+        }
+        assertTrue("the white title should show in the thumbnail, bright=" + bright, bright > 20)
+    }
+
+    @Test
+    fun writesTemplatePreviewsForInspection() {
+        // Not an assertion: renders three templates to PNGs so the layout and the
+        // Arabic text can be looked at without a device.
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        for (tpl in Design.templates.take(3)) {
+            val built = Design.build(tpl)
+            val targetW = 360
+            val targetH = maxOf(1, (targetW.toFloat() * tpl.h / tpl.w).toInt())
+            val small = Bitmap.createScaledBitmap(built.first, targetW, targetH, true)
+            val items = built.second.map { d ->
+                Triple(d, TextRender.toBitmap(d, small.width), null as IntArray?)
+            }
+            val out = Renderer.applyLayers(small, items)
+            java.io.File(dir, "nova-tpl-" + tpl.id + ".png").outputStream().use {
+                out.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        assertTrue(true)
+    }
 }
