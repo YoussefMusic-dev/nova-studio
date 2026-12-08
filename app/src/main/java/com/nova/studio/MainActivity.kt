@@ -141,7 +141,8 @@ fun NovaRoot() {
                             loaded.first.geo,
                             loaded.first.adjust,
                             loaded.first.layers,
-                            loaded.first.layerBitmaps
+                            loaded.first.layerBitmaps,
+                            loaded.first.layerMasks
                         )
                     } catch (t: Throwable) {
                         error = "مش قادر أفتح المشروع: " + (t.message ?: t.javaClass.simpleName)

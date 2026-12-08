@@ -81,10 +81,10 @@ object Renderer {
      * fractions of the document size, so the same layer list works for the small
      * preview and the full resolution export.
      */
-    fun applyLayers(base: Bitmap, layers: List<Pair<LayerDef, Bitmap>>): Bitmap {
+    fun applyLayers(base: Bitmap, layers: List<Triple<LayerDef, Bitmap, IntArray?>>): Bitmap {
         if (layers.isEmpty()) return base
         var buf = toBuffer(base)
-        for ((def, bmp) in layers) {
+        for ((def, bmp, mask) in layers) {
             if (!def.visible || def.opacity <= 0f || bmp.width <= 0 || bmp.height <= 0) continue
             val lb = toBuffer(bmp)
             val target = def.scale * buf.width
@@ -92,7 +92,7 @@ object Renderer {
                 buf, lb,
                 def.cx * buf.width, def.cy * buf.height,
                 target / lb.width,
-                def.rot, def.opacity, def.blend
+                def.rot, def.opacity, def.blend, mask
             )
         }
         return toBitmap(buf)

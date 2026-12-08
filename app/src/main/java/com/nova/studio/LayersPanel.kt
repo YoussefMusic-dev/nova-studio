@@ -104,6 +104,28 @@ fun LayersPanel(vm: EditorVm) {
         LSlider("شفافية", sel.opacity, 0f..1f) { vm.setLayerOpacity(sel.id, it) }
         LSlider("حجم", sel.scale, 0.05f..2f) { vm.setLayerScale(sel.id, it) }
         LSlider("دوران", sel.rot, -180f..180f) { vm.setLayerRot(sel.id, it) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                if (!sel.hasMask) vm.addMask(sel.id) else vm.maskPainting = !vm.maskPainting
+            }) {
+                Text(
+                    if (vm.maskPainting) "قناع: ارسم" else "قناع",
+                    color = if (vm.maskPainting) LAccent else LText, fontSize = 13.sp
+                )
+            }
+            if (sel.hasMask) {
+                TextButton(onClick = { vm.maskErase = !vm.maskErase }) {
+                    Text(if (vm.maskErase) "وضع: مسح" else "وضع: رسم", color = LText, fontSize = 12.sp)
+                }
+                TextButton(onClick = { vm.clearMask(sel.id) }) {
+                    Text("امسح القناع", color = LDim, fontSize = 12.sp)
+                }
+            }
+        }
+        if (vm.maskPainting) {
+            Text("ارسم بإصبعك على الصورة", color = LDim, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+            LSlider("فرشاة", vm.maskBrush, 0.01f..0.4f) { vm.maskBrush = it }
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp)) {
             for (m in BlendMode.values()) {
                 val on = sel.blend == m

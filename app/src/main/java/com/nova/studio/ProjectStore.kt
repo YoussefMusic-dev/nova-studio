@@ -25,7 +25,8 @@ class LoadedProject(
     val adjust: Adjust,
     val name: String,
     val layers: List<LayerDef> = emptyList(),
-    val layerBitmaps: Map<Int, Bitmap> = emptyMap()
+    val layerBitmaps: Map<Int, Bitmap> = emptyMap(),
+    val layerMasks: Map<Int, IntArray> = emptyMap()
 )
 
 /**
@@ -76,7 +77,8 @@ object ProjectStore {
         width: Int,
         height: Int,
         layers: List<LayerDef> = emptyList(),
-        layerBitmaps: Map<Int, Bitmap> = emptyMap()
+        layerBitmaps: Map<Int, Bitmap> = emptyMap(),
+        layerMasks: Map<Int, IntArray> = emptyMap()
     ): String {
         val targetId = id ?: ("p" + System.currentTimeMillis())
         val dir = folder(ctx, targetId)
@@ -103,11 +105,42 @@ object ProjectStore {
                 keep.remove(fileName)
             }
         }
+        val keepMasks = HashSet<String>()
+        for (l in layers) {
+            if (l.srcPath == null || !l.hasMask) continue
+            val m = layerMasks[l.id] ?: continue
+            val lb = layerBitmaps[l.id] ?: continue
+            if (m.size != lb.width * lb.height) continue
+            val fileName = "mask_" + l.id + ".png"
+            keepMasks.add(fileName)
+            try {
+                val px = IntArray(m.size)
+                for (i in m.indices) {
+                    val v = m[i].coerceIn(0, 255)
+                    px[i] = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+                }
+                val maskBmp = Bitmap.createBitmap(m, lb.width, lb.height, Bitmap.Config.ARGB_8888)
+                File(dir, fileName).outputStream().use { out ->
+                    maskBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            } catch (t: Throwable) {
+                keepMasks.remove(fileName)
+            }
+        }
         dir.listFiles()?.forEach { f ->
-            if (f.name.startsWith("layer_") && f.name !in keep) f.delete()
+            val isLayer = f.name.startsWith("layer_")
+            val isMask = f.name.startsWith("mask_")
+            if (isLayer && f.name !in keep) f.delete()
+            if (isMask && f.name !in keepMasks) f.delete()
         }
         val json = ProjectCodec.toJson(name, geo, adjust, width, height)
-        json.put("layers", ProjectCodec.layersJson(layers.filter { l -> l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists() }))
+        json.put(
+            "layers",
+            ProjectCodec.layersJson(
+                layers.filter { l -> l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists() }
+                    .map { l -> if (File(dir, "mask_" + l.id + ".png").exists()) l.copy(hasMask = true) else l.copy(hasMask = false) }
+            )
+        )
         val target = File(dir, META)
         val tmp = File(dir, "$META.tmp")
         tmp.writeText(json.toString())
@@ -134,10 +167,28 @@ object ProjectStore {
             val lb = try { ImageIo.load(ctx, Uri.fromFile(f), ImageIo.MAX_SIDE) } catch (t: Throwable) { null }
             if (lb != null) maps[l.id] = lb
         }
+        val masks = HashMap<Int, IntArray>()
+        for (l in layers) {
+            if (!l.hasMask) continue
+            val f = File(dir, "mask_" + l.id + ".png")
+            if (!f.exists()) continue
+            try {
+                val mb = ImageIo.load(ctx, Uri.fromFile(f), ImageIo.MAX_SIDE)
+                val w = mb.width
+                val h = mb.height
+                val px = IntArray(w * h)
+                mb.getPixels(px, 0, w, 0, 0, w, h)
+                val m = IntArray(w * h)
+                for (i in px.indices) m[i] = (px[i] shr 16) and 0xFF
+                masks[l.id] = m
+            } catch (t: Throwable) {
+                // a mask that will not decode is dropped, the layer still loads
+            }
+        }
         return LoadedProject(
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
             o.optString("name", "مشروع"),
-            layers.filter { maps.containsKey(it.id) }, maps
+            layers.filter { maps.containsKey(it.id) }, maps, masks
         )
     }
 
@@ -215,6 +266,7 @@ object ProjectCodec {
             o.put("scale", l.scale.toDouble())
             o.put("rot", l.rot.toDouble())
             o.put("blend", l.blend.name)
+            o.put("mask", l.hasMask)
             arr.put(o)
         }
         return arr
@@ -238,7 +290,8 @@ object ProjectCodec {
                     cy = l.optDouble("cy", 0.5).toFloat(),
                     scale = l.optDouble("scale", 1.0).toFloat(),
                     rot = l.optDouble("rot", 0.0).toFloat(),
-                    blend = try { BlendMode.valueOf(l.optString("blend", "Normal")) } catch (t: Throwable) { BlendMode.Normal }
+                    blend = try { BlendMode.valueOf(l.optString("blend", "Normal")) } catch (t: Throwable) { BlendMode.Normal },
+                    hasMask = l.optBoolean("mask", false)
                 )
             )
         }

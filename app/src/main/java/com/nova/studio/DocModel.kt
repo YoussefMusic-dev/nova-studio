@@ -36,7 +36,9 @@ data class LayerDef(
     /** Layer width as a fraction of the document width. */
     val scale: Float = 1f,
     val rot: Float = 0f,
-    val blend: BlendMode = BlendMode.Normal
+    val blend: BlendMode = BlendMode.Normal,
+    /** True when this layer has a painted mask saved with the project. */
+    val hasMask: Boolean = false
 )
 
 data class NovaDocument(

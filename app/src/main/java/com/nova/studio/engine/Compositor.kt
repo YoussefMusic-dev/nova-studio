@@ -26,7 +26,8 @@ object Compositor {
         scale: Float,
         rotDeg: Float,
         opacity: Float,
-        mode: BlendMode
+        mode: BlendMode,
+        mask: IntArray? = null
     ): ImgBuffer {
         val op = opacity.coerceIn(0f, 1f)
         if (op <= 0f || scale <= 0.0001f || layer.width <= 0 || layer.height <= 0) return base
@@ -48,8 +49,14 @@ object Compositor {
                 val lx = (dx * c - dy * s) * inv + halfW
                 val ly = (dx * s + dy * c) * inv + halfH
                 if (lx < 0f || ly < 0f || lx >= lw || ly >= lh) continue
-                val sp = src[ly.toInt() * lw + lx.toInt()]
-                val sa = ((sp ushr 24) and 0xFF) / 255f * op
+                val idx = ly.toInt() * lw + lx.toInt()
+                val sp = src[idx]
+                var sa = ((sp ushr 24) and 0xFF) / 255f * op
+                if (mask != null) {
+                    val mv = mask[idx]
+                    if (mv <= 0) continue
+                    sa *= mv / 255f
+                }
                 if (sa <= 0.001f) continue
                 val i = row + x
                 out[i] = blendPixel(out[i], sp, sa, mode)

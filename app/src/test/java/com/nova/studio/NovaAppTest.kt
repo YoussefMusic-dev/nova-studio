@@ -217,7 +217,7 @@ class NovaAppTest {
         val layer = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
         layer.eraseColor(Color.rgb(200, 100, 50))
         val def = LayerDef(id = 7, srcPath = "layer_7.png", scale = 0.5f)
-        val out = Renderer.applyLayers(base, listOf(def to layer))
+        val out = Renderer.applyLayers(base, listOf(Triple(def, layer, null)))
         val centre = out.getPixel(20, 20)
         assertEquals(200, Color.red(centre))
         assertEquals(100, Color.green(centre))
@@ -234,11 +234,11 @@ class NovaAppTest {
         val layer = Bitmap.createBitmap(30, 30, Bitmap.Config.ARGB_8888)
         layer.eraseColor(Color.rgb(200, 200, 200))
         val half = LayerDef(id = 8, srcPath = "layer_8.png", opacity = 0.5f)
-        val mid = Renderer.applyLayers(base, listOf(half to layer)).getPixel(15, 15)
+        val mid = Renderer.applyLayers(base, listOf(Triple(half, layer, null))).getPixel(15, 15)
         assertTrue("50% white over black is mid grey, got " + Color.red(mid),
             Color.red(mid) in 95..105)
         val hidden = LayerDef(id = 9, srcPath = "layer_9.png", visible = false)
-        val untouched = Renderer.applyLayers(base, listOf(hidden to layer)).getPixel(15, 15)
+        val untouched = Renderer.applyLayers(base, listOf(Triple(hidden, layer, null))).getPixel(15, 15)
         assertEquals(0, Color.red(untouched))
     }
 
@@ -249,7 +249,7 @@ class NovaAppTest {
         val layer = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
         layer.eraseColor(Color.rgb(128, 128, 128))
         val def = LayerDef(id = 10, srcPath = "layer_10.png", blend = BlendMode.Multiply)
-        val p = Renderer.applyLayers(base, listOf(def to layer)).getPixel(10, 10)
+        val p = Renderer.applyLayers(base, listOf(Triple(def, layer, null))).getPixel(10, 10)
         assertTrue("multiply by 50% grey should halve white, got " + Color.red(p), Color.red(p) in 120..135)
     }
 
@@ -282,5 +282,18 @@ class NovaAppTest {
         ProjectStore.save(ctx, id, "مشروع طبقات", null, GeoState(), Adjust(), 60, 40, emptyList(), emptyMap())
         assertFalse("stale layer png should be removed", png.exists())
         ProjectStore.delete(ctx, id)
+    }
+
+    @Test
+    fun layerMaskHidesTheMaskedPart() {
+        val base = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(0, 0, 0))
+        val layer = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        layer.eraseColor(Color.rgb(200, 200, 200))
+        val def = LayerDef(id = 11, srcPath = "layer_11.png")
+        val mask = IntArray(40 * 40) { i -> if ((i % 40) < 20) 0 else 255 }
+        val out = Renderer.applyLayers(base, listOf(Triple(def, layer, mask)))
+        assertEquals("masked side stays base", 0, Color.red(out.getPixel(5, 20)))
+        assertEquals("visible side takes the layer", 200, Color.red(out.getPixel(35, 20)))
     }
 }

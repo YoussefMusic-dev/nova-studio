@@ -35,7 +35,8 @@ class EditorVm(
     initialGeo: GeoState = GeoState(),
     initialAdjust: Adjust? = null,
     initialLayers: List<LayerDef> = emptyList(),
-    initialLayerBitmaps: Map<Int, Bitmap> = emptyMap()
+    initialLayerBitmaps: Map<Int, Bitmap> = emptyMap(),
+    initialLayerMasks: Map<Int, IntArray> = emptyMap()
 ) {
 
     var projectId by mutableStateOf(initialProjectId)
@@ -175,6 +176,7 @@ class EditorVm(
     var layerKey by mutableStateOf(0)
 
     private val layerBitmaps = HashMap<Int, Bitmap>().apply { putAll(initialLayerBitmaps) }
+    private val layerMasks = HashMap<Int, IntArray>().apply { putAll(initialLayerMasks) }
     private var nextLayerId = if (initialLayers.isEmpty()) 100 else maxOf(100, initialLayers.maxOf { it.id } + 1)
 
     fun layerBitmap(id: Int): Bitmap? = layerBitmaps[id]
@@ -255,14 +257,86 @@ class EditorVm(
     /** Draws the visible image layers over a rendered base. */
     fun compositeLayers(base: Bitmap): Bitmap {
         if (layers.isEmpty()) return base
-        val pairs = ArrayList<Pair<LayerDef, Bitmap>>()
+        val items = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
         for (d in layers) {
             if (!d.visible || d.opacity <= 0f || d.srcPath == null) continue
             val b = layerBitmaps[d.id] ?: continue
-            pairs.add(d to b)
+            items.add(Triple(d, b, layerMasks[d.id]))
         }
-        if (pairs.isEmpty()) return base
-        return Renderer.applyLayers(base, pairs)
+        if (items.isEmpty()) return base
+        return Renderer.applyLayers(base, items)
+    }
+
+    // ---- layer masks ----
+
+    var maskPainting by mutableStateOf(false)
+    var maskErase by mutableStateOf(false)
+    /** Brush radius as a fraction of the layer width. */
+    var maskBrush by mutableStateOf(0.09f)
+
+    fun maskOf(id: Int): IntArray? = layerMasks[id]
+
+    /** Adds a fully visible mask to a layer, then switches painting on. */
+    fun addMask(id: Int) {
+        val bmp = layerBitmaps[id] ?: return
+        if (layerMasks[id] == null) layerMasks[id] = IntArray(bmp.width * bmp.height) { 255 }
+        updateLayer(id) { it.copy(hasMask = true) }
+        selectedLayerId = id
+        maskPainting = true
+    }
+
+    fun clearMask(id: Int) {
+        val bmp = layerBitmaps[id] ?: return
+        val m = layerMasks[id] ?: IntArray(bmp.width * bmp.height) { 255 }
+        m.fill(255)
+        layerMasks[id] = m
+        updateLayer(id) { it.copy(hasMask = true) }
+    }
+
+    /**
+     * Paints the selected layer's mask at a point given as a fraction of the document.
+     * [aspect] is document height / width, so rotation and scale match the compositor.
+     */
+    fun paintMask(fx: Float, fy: Float, aspect: Float, erase: Boolean) {
+        val id = selectedLayerId
+        val def = layers.firstOrNull { it.id == id } ?: return
+        val bmp = layerBitmaps[id] ?: return
+        val mask = layerMasks[id] ?: return
+        val lw = bmp.width
+        val lh = bmp.height
+        if (lw <= 0 || lh <= 0) return
+        val lwDoc = def.scale.coerceAtLeast(0.01f)
+        val lhDoc = lwDoc * lh / lw
+        val rad = Math.toRadians(-def.rot.toDouble())
+        val c = kotlin.math.cos(rad).toFloat()
+        val s = kotlin.math.sin(rad).toFloat()
+        val dx = fx - def.cx
+        val dy = (fy - def.cy) * aspect
+        val rx = dx * c - dy * s
+        val ry = dx * s + dy * c
+        val lx = (rx / lwDoc + 0.5f) * lw
+        val ly = (ry / lhDoc + 0.5f) * lh
+        val rPix = (maskBrush * lw).coerceAtLeast(1.5f)
+        val r2 = rPix * rPix
+        val x0 = maxOf(0, (lx - rPix).toInt())
+        val x1 = minOf(lw - 1, (lx + rPix).toInt())
+        val y0 = maxOf(0, (ly - rPix).toInt())
+        val y1 = minOf(lh - 1, (ly + rPix).toInt())
+        if (x0 > x1 || y0 > y1) return
+        val want = if (erase) 0 else 255
+        for (y in y0..y1) {
+            for (x in x0..x1) {
+                val ddx = x - lx
+                val ddy = y - ly
+                val d2 = ddx * ddx + ddy * ddy
+                if (d2 > r2) continue
+                val t = 1f - d2 / r2
+                val i = y * lw + x
+                val cur = mask[i]
+                mask[i] = (cur + (want - cur) * t * 0.6f).toInt().coerceIn(0, 255)
+            }
+        }
+        layerKey++
     }
 
     fun outputSize(): IntArray = Renderer.outputSize(source.width, source.height, geo)
@@ -324,7 +398,7 @@ class EditorVm(
             val id = withContext(Dispatchers.IO) {
                 ProjectStore.save(
                     appContext, projectId, projectName, sourceUri, geo, adjust,
-                    source.width, source.height, layers, layerBitmaps
+                    source.width, source.height, layers, layerBitmaps, layerMasks
                 )
             }
             projectId = id

@@ -140,6 +140,9 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 }
                 if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)
                 if (bmp != null && mode == PreviewMode.Perspective) PerspectiveOverlay(vm, bmp.width, bmp.height)
+                if (bmp != null && vm.maskPainting) {
+                    MaskOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
+                }
                 if (vm.saving) {
                     Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
