@@ -571,4 +571,30 @@ class NovaAppTest {
             composed.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun smudgeAndCloneBrushesMovePixels() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+        src.eraseColor(Color.rgb(0, 0, 0))
+        val vm = EditorVm(ctx, src, src)
+        vm.drawColor = Color.rgb(255, 0, 0)
+        vm.drawSize = 0.1f
+        vm.brush = Brush.Paint
+        vm.paintStroke(0.24f, 0.5f, 0.26f, 0.5f)
+        val painted = vm.compositeLayers(Bitmap.createBitmap(src))
+        assertTrue("paint should show", Color.red(painted.getPixel(30, 60)) > 150)
+        vm.brush = Brush.Smudge
+        vm.paintStroke(0.3f, 0.5f, 0.5f, 0.5f)
+        val smudged = vm.compositeLayers(Bitmap.createBitmap(src))
+        assertTrue("smudge should carry colour rightwards, got " + Color.red(smudged.getPixel(50, 60)),
+            Color.red(smudged.getPixel(50, 60)) > 30)
+        vm.brush = Brush.Clone
+        vm.setCloneSource(0.25f, 0.5f)
+        vm.paintStroke(0.7f, 0.3f, 0.75f, 0.3f)
+        vm.endStroke()
+        val cloned = vm.compositeLayers(Bitmap.createBitmap(src))
+        assertTrue("clone should copy colour, got " + Color.red(cloned.getPixel(86, 36)),
+            Color.red(cloned.getPixel(86, 36)) > 30)
+    }
 }

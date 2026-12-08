@@ -27,6 +27,16 @@ enum class Tool(val labelAr: String, val labelEn: String) {
 /** Tool name in the current interface language. */
 val Tool.label: String get() = Ui.t(labelAr, labelEn)
 
+/** Which brush the drawing tool is using. */
+enum class Brush(val labelAr: String, val labelEn: String) {
+    Paint("فرشاة", "Brush"),
+    Erase("ممحاة", "Eraser"),
+    Smudge("سحب", "Smudge"),
+    Clone("استنساخ", "Clone");
+
+    val label: String get() = Ui.t(labelAr, labelEn)
+}
+
 /** One point in the edit history: geometry plus colour parameters, deep copied. */
 class Snapshot(val geo: GeoState, val adjust: Adjust)
 
@@ -362,6 +372,11 @@ class EditorVm(
     var drawColor by mutableStateOf(0xFFFFFFFF.toInt())
     var drawSize by mutableStateOf(0.02f)
     var drawErase by mutableStateOf(false)
+    var brush by mutableStateOf(Brush.Paint)
+    /** Where the clone stamp copies from, in document fractions. */
+    var cloneFrom by mutableStateOf<FloatArray?>(null)
+    var pickingCloneSource by mutableStateOf(false)
+    private var strokeOffset: FloatArray? = null
     private var drawLayerId = -1
 
     /** The layer brush strokes go into, created on first use. */
@@ -380,8 +395,26 @@ class EditorVm(
         return id
     }
 
+    /** Picks the clone stamp's source point on the next tap. */
+    fun setCloneSource(fx: Float, fy: Float) {
+        cloneFrom = floatArrayOf(fx, fy)
+        pickingCloneSource = false
+        message = Ui.t("اتحدد مصدر الاستنساخ", "Clone source set")
+    }
+
     /** Draws a segment in document fractions, so the stroke matches the preview. */
     fun paintStroke(fx0: Float, fy0: Float, fx1: Float, fy1: Float) {
+        when (brush) {
+            Brush.Smudge -> {
+                smudgeSegment(fx0, fy0, fx1, fy1)
+                return
+            }
+            Brush.Clone -> {
+                cloneSegment(fx0, fy0, fx1, fy1)
+                return
+            }
+            else -> Unit
+        }
         val id = ensureDrawLayer()
         val bmp = layerBitmaps[id] ?: return
         val def = layers.firstOrNull { it.id == id } ?: return
@@ -405,6 +438,69 @@ class EditorVm(
         canvas.drawLine(fx0 * w, fy0 * h, fx1 * w, fy1 * h, paint)
         layerKey++
         dirty = true
+    }
+
+    /** Pulls colour from where the finger was into where it is now. */
+    private fun smudgeSegment(fx0: Float, fy0: Float, fx1: Float, fy1: Float) {
+        val id = ensureDrawLayer()
+        val bmp = layerBitmaps[id] ?: return
+        val radius = (drawSize * bmp.width).coerceAtLeast(2f)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.save()
+        val clip = android.graphics.Path().apply {
+            addCircle(fx1 * bmp.width, fy1 * bmp.height, radius, android.graphics.Path.Direction.CW)
+        }
+        canvas.clipPath(clip)
+        val paint = android.graphics.Paint().apply {
+            alpha = 170
+            isFilterBitmap = true
+        }
+        canvas.drawBitmap(bmp, (fx1 - fx0) * bmp.width, (fy1 - fy0) * bmp.height, paint)
+        canvas.restore()
+        layerKey++
+        dirty = true
+    }
+
+    /** Copies pixels from the clone source, following the stroke. */
+    private fun cloneSegment(fx0: Float, fy0: Float, fx1: Float, fy1: Float) {
+        val src = cloneFrom
+        if (src == null) {
+            message = Ui.t("حدد مصدر الاستنساخ الأول", "Pick a clone source first")
+            return
+        }
+        val id = ensureDrawLayer()
+        val bmp = layerBitmaps[id] ?: return
+        val w = bmp.width.toFloat()
+        val h = bmp.height.toFloat()
+        val offset = strokeOffset ?: floatArrayOf(fx0 - src[0], fy0 - src[1]).also { strokeOffset = it }
+        val radius = (drawSize * w).coerceAtLeast(2f)
+        val canvas = android.graphics.Canvas(bmp)
+        val steps = maxOf(1, (Math.hypot((fx1 - fx0) * w.toDouble(), (fy1 - fy0) * h.toDouble()) / (radius * 0.5)).toInt())
+        for (i in 1..steps) {
+            val t = i.toFloat() / steps
+            val x = (fx0 + (fx1 - fx0) * t) * w
+            val y = (fy0 + (fy1 - fy0) * t) * h
+            val sx = x - offset[0] * w
+            val sy = y - offset[1] * h
+            canvas.save()
+            canvas.clipPath(
+                android.graphics.Path().apply {
+                    addCircle(x, y, radius, android.graphics.Path.Direction.CW)
+                }
+            )
+            val paint = android.graphics.Paint().apply {
+                alpha = 235
+                isFilterBitmap = true
+            }
+            canvas.drawBitmap(bmp, x - sx, y - sy, paint)
+            canvas.restore()
+        }
+        layerKey++
+        dirty = true
+    }
+
+    fun endStroke() {
+        strokeOffset = null
     }
 
     fun clearDrawLayer() {

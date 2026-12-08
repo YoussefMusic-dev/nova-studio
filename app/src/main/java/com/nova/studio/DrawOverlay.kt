@@ -1,6 +1,7 @@
 package com.nova.studio
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -29,10 +30,26 @@ fun DrawOverlay(vm: EditorVm, imgW: Int, imgH: Int, boxW: Float, boxH: Float) {
         }
     }
     Box(
-        Modifier.fillMaxSize().pointerInput(imgW, imgH, boxW, boxH) {
+        Modifier.fillMaxSize()
+            .pointerInput(imgW, imgH, boxW, boxH) {
+                detectTapGestures(onTap = { pos ->
+                    val d = toDoc(pos)
+                    if (d != null && vm.pickingCloneSource) vm.setCloneSource(d.x, d.y)
+                })
+            }
+            .pointerInput(imgW, imgH, boxW, boxH) {
             var last: Offset? = null
             detectDragGestures(
-                onDragStart = { start -> last = toDoc(start) },
+                onDragStart = { start ->
+                    val d = toDoc(start)
+                    if (d != null) {
+                        if (vm.pickingCloneSource) {
+                            vm.setCloneSource(d.x, d.y)
+                        } else {
+                            last = d
+                        }
+                    }
+                },
                 onDrag = { change, _ ->
                     val now = toDoc(change.position)
                     val prev = last
@@ -42,8 +59,8 @@ fun DrawOverlay(vm: EditorVm, imgW: Int, imgH: Int, boxW: Float, boxH: Float) {
                         last = now
                     }
                 },
-                onDragEnd = { last = null },
-                onDragCancel = { last = null }
+                onDragEnd = { last = null; vm.endStroke() },
+                onDragCancel = { last = null; vm.endStroke() }
             )
         }
     )
