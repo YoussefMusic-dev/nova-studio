@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Looper
 import com.nova.studio.engine.Adjust
+import com.nova.studio.engine.BlendMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -207,5 +208,79 @@ class NovaAppTest {
         val out = Renderer.renderFull(src, vm.geo, vm.adjust)
         val p = out.getPixel(60, 60)
         assertTrue(Math.abs(Color.red(p) - Color.blue(p)) < 20)
+    }
+
+    @Test
+    fun layerNormalBlendCoversTheBase() {
+        val base = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(10, 20, 30))
+        val layer = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        layer.eraseColor(Color.rgb(200, 100, 50))
+        val def = LayerDef(id = 7, srcPath = "layer_7.png", scale = 0.5f)
+        val out = Renderer.applyLayers(base, listOf(def to layer))
+        val centre = out.getPixel(20, 20)
+        assertEquals(200, Color.red(centre))
+        assertEquals(100, Color.green(centre))
+        assertEquals(50, Color.blue(centre))
+        val corner = out.getPixel(2, 2)
+        assertEquals("outside the layer the base stays", 10, Color.red(corner))
+        assertEquals(30, Color.blue(corner))
+    }
+
+    @Test
+    fun layerOpacityAndVisibilityAreHonoured() {
+        val base = Bitmap.createBitmap(30, 30, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(0, 0, 0))
+        val layer = Bitmap.createBitmap(30, 30, Bitmap.Config.ARGB_8888)
+        layer.eraseColor(Color.rgb(200, 200, 200))
+        val half = LayerDef(id = 8, srcPath = "layer_8.png", opacity = 0.5f)
+        val mid = Renderer.applyLayers(base, listOf(half to layer)).getPixel(15, 15)
+        assertTrue("50% white over black is mid grey, got " + Color.red(mid),
+            Color.red(mid) in 95..105)
+        val hidden = LayerDef(id = 9, srcPath = "layer_9.png", visible = false)
+        val untouched = Renderer.applyLayers(base, listOf(hidden to layer)).getPixel(15, 15)
+        assertEquals(0, Color.red(untouched))
+    }
+
+    @Test
+    fun layerMultiplyDarkensWhite() {
+        val base = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(255, 255, 255))
+        val layer = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        layer.eraseColor(Color.rgb(128, 128, 128))
+        val def = LayerDef(id = 10, srcPath = "layer_10.png", blend = BlendMode.Multiply)
+        val p = Renderer.applyLayers(base, listOf(def to layer)).getPixel(10, 10)
+        assertTrue("multiply by 50% grey should halve white, got " + Color.red(p), Color.red(p) in 120..135)
+    }
+
+    @Test
+    fun projectSaveKeepsLayers() {
+        // ImageDecoder has no native path under Robolectric, so this checks the saved
+        // project folder and the JSON the loader reads, not a full decode round trip.
+        val ctx = RuntimeEnvironment.getApplication()
+        val srcFile = java.io.File(ctx.cacheDir, "src-layer-test.png")
+        val srcBmp = Bitmap.createBitmap(60, 40, Bitmap.Config.ARGB_8888)
+        srcBmp.eraseColor(Color.rgb(20, 40, 60))
+        srcFile.outputStream().use { srcBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val layerBmp = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+        layerBmp.eraseColor(Color.rgb(250, 10, 10))
+        val def = LayerDef(id = 200, name = "طبقة 1", srcPath = "file:///tmp/x.png", scale = 0.4f, rot = 15f)
+        val id = ProjectStore.save(
+            ctx, null, "مشروع طبقات", android.net.Uri.fromFile(srcFile),
+            GeoState(), Adjust(), 60, 40, listOf(def), mapOf(200 to layerBmp)
+        )
+        val dir = java.io.File(java.io.File(ctx.filesDir, "projects"), id)
+        val png = java.io.File(dir, "layer_200.png")
+        assertTrue("layer png should be written", png.exists() && png.length() > 0)
+        val json = org.json.JSONObject(java.io.File(dir, "project.json").readText())
+        val back = ProjectCodec.layersFrom(json)
+        assertEquals(1, back.size)
+        assertEquals("طبقة 1", back[0].name)
+        assertEquals(0.4f, back[0].scale, 0.001f)
+        assertEquals(15f, back[0].rot, 0.01f)
+        assertEquals("layer_200.png", back[0].srcPath)
+        ProjectStore.save(ctx, id, "مشروع طبقات", null, GeoState(), Adjust(), 60, 40, emptyList(), emptyMap())
+        assertFalse("stale layer png should be removed", png.exists())
+        ProjectStore.delete(ctx, id)
     }
 }

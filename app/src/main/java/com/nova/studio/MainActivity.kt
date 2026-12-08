@@ -10,11 +10,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -59,6 +68,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun previewOf(full: Bitmap): Bitmap {
+    val scale = min(1f, 1600f / max(full.width, full.height).toFloat())
+    return if (scale < 1f) {
+        Bitmap.createScaledBitmap(
+            full,
+            max(1, (full.width * scale).roundToInt()),
+            max(1, (full.height * scale).roundToInt()),
+            true
+        )
+    } else {
+        full
+    }
+}
+
 @Composable
 fun NovaRoot() {
     val context = LocalContext.current
@@ -66,6 +89,11 @@ fun NovaRoot() {
     var editor by remember { mutableStateOf<EditorVm?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
+
+    LaunchedEffect(editor) {
+        projects = withContext(Dispatchers.IO) { ProjectStore.list(context) }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -73,22 +101,11 @@ fun NovaRoot() {
             error = null
             scope.launch {
                 try {
-                    val loaded = withContext(Dispatchers.IO) {
+                    val pair = withContext(Dispatchers.IO) {
                         val full = ImageIo.load(context, uri, ImageIo.MAX_SIDE)
-                        val scale = min(1f, 1600f / max(full.width, full.height).toFloat())
-                        val preview = if (scale < 1f) {
-                            Bitmap.createScaledBitmap(
-                                full,
-                                max(1, (full.width * scale).roundToInt()),
-                                max(1, (full.height * scale).roundToInt()),
-                                true
-                            )
-                        } else {
-                            full
-                        }
-                        full to preview
+                        full to previewOf(full)
                     }
-                    editor = EditorVm(context.applicationContext, loaded.first, loaded.second)
+                    editor = EditorVm(context.applicationContext, pair.first, pair.second, uri)
                 } catch (t: Throwable) {
                     error = "مش قادر أفتح الصورة: " + (t.message ?: t.javaClass.simpleName)
                 } finally {
@@ -103,7 +120,42 @@ fun NovaRoot() {
         HomeScreen(
             onPick = { picker.launch("image/*") },
             loading = loading,
-            error = error
+            error = error,
+            projects = projects,
+            onOpen = { info ->
+                loading = true
+                error = null
+                scope.launch {
+                    try {
+                        val loaded = withContext(Dispatchers.IO) {
+                            val p = ProjectStore.load(context, info.id)
+                            Triple(p, previewOf(p.bitmap), p.name)
+                        }
+                        editor = EditorVm(
+                            context.applicationContext,
+                            loaded.first.bitmap,
+                            loaded.second,
+                            null,
+                            info.id,
+                            loaded.third,
+                            loaded.first.geo,
+                            loaded.first.adjust,
+                            loaded.first.layers,
+                            loaded.first.layerBitmaps
+                        )
+                    } catch (t: Throwable) {
+                        error = "مش قادر أفتح المشروع: " + (t.message ?: t.javaClass.simpleName)
+                    } finally {
+                        loading = false
+                    }
+                }
+            },
+            onDelete = { info ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { ProjectStore.delete(context, info.id) }
+                    projects = withContext(Dispatchers.IO) { ProjectStore.list(context) }
+                }
+            }
         )
     } else {
         EditorScreen(current, onClose = { editor = null })
@@ -111,19 +163,26 @@ fun NovaRoot() {
 }
 
 @Composable
-private fun HomeScreen(onPick: () -> Unit, loading: Boolean, error: String?) {
+private fun HomeScreen(
+    onPick: () -> Unit,
+    loading: Boolean,
+    error: String?,
+    projects: List<ProjectInfo>,
+    onOpen: (ProjectInfo) -> Unit,
+    onDelete: (ProjectInfo) -> Unit
+) {
     Column(
-        Modifier.fillMaxSize().background(Bg).padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        Modifier.fillMaxSize().background(Bg).padding(horizontal = 22.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(Modifier.height(18.dp))
         Text("NOVA Studio", color = TextMain, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
             "استوديو صور وتصميم، شغّال أوفلاين بالكامل",
             color = TextDim, fontSize = 14.sp, textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
         Surface(
             color = Accent,
             shape = RoundedCornerShape(16.dp),
@@ -136,17 +195,58 @@ private fun HomeScreen(onPick: () -> Unit, loading: Boolean, error: String?) {
             )
         }
         if (loading) {
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(20.dp))
             CircularProgressIndicator(color = Accent)
         }
         if (error != null) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
             Text(error, color = Color(0xFFFF8A8A), fontSize = 13.sp, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(32.dp))
+        if (projects.isNotEmpty()) {
+            Spacer(Modifier.height(24.dp))
+            Text(
+                "مشاريعي", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                projects.forEach { info ->
+                    ProjectRow(info, onOpen, onDelete)
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
         Text(
-            "النسخة الأولى: فتح صورة، قص وتدوير، سطوع وتباين وتشبع وحرارة و HSL، فلاتر، وتصدير PNG أو JPG أو WEBP بمقاس الأصل.",
-            color = TextDim, fontSize = 12.sp, textAlign = TextAlign.Center
+            "النسخة الأولى: فتح صورة، قص وتدوير، منظور، سطوع وتباين وتشبع وحرارة و HSL ومنحنيات، حدة ووضوح وبلور، فلاتر، تراجع، حفظ مشروع، وتصدير PNG أو JPG أو WEBP بمقاس الأصل.",
+            color = TextDim, fontSize = 11.sp, textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun ProjectRow(info: ProjectInfo, onOpen: (ProjectInfo) -> Unit, onDelete: (ProjectInfo) -> Unit) {
+    val stamp = remember(info.modified) {
+        SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(info.modified))
+    }
+    Surface(color = CardColor, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f).clickable { onOpen(info) }) {
+                Text(info.name, color = TextMain, fontSize = 14.sp, maxLines = 1)
+                Text(
+                    "${info.width} × ${info.height} · $stamp",
+                    color = TextDim, fontSize = 11.sp
+                )
+            }
+            Text(
+                "حذف", color = Color(0xFFFF8A8A), fontSize = 12.sp,
+                modifier = Modifier.clickable { onDelete(info) }.padding(8.dp)
+            )
+        }
     }
 }

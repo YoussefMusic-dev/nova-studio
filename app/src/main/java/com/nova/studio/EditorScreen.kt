@@ -100,6 +100,9 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text("NOVA Studio", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
+                TextButton(onClick = { scope.launch { vm.saveProject() } }) {
+                    Text("حفظ", color = TextMain, fontSize = 13.sp)
+                }
                 TextButton(onClick = { vm.showExport = true }) {
                     Text("تصدير", color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -112,12 +115,13 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 val quadKey: FloatArray? = if (mode == PreviewMode.Normal) vm.geo.quad else null
                 LaunchedEffect(
                     vm.geo.rotation, vm.geo.flipH, vm.geo.flipV, cropKey, quadKey,
-                    vm.adjust, boxW, boxH, mode
+                    vm.adjust, boxW, boxH, mode, vm.layerKey
                 ) {
                     if (boxW <= 0 || boxH <= 0) return@LaunchedEffect
                     delay(50)
                     val bmp = withContext(Dispatchers.Default) {
-                        Renderer.renderPreview(vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode)
+                        val base = Renderer.renderPreview(vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode)
+                        vm.compositeLayers(base)
                     }
                     vm.preview = bmp
                 }
@@ -163,6 +167,7 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                     Tool.Crop -> CropPanel(vm, scope)
                     Tool.Perspective -> PerspectivePanel(vm)
                     Tool.Blur -> BlurPanel(vm)
+                    Tool.Layers -> LayersPanel(vm)
                 }
             }
         }

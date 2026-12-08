@@ -1,0 +1,338 @@
+package com.nova.studio
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import com.nova.studio.engine.Adjust
+import com.nova.studio.engine.BlendMode
+import com.nova.studio.engine.Curve
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+
+data class ProjectInfo(
+    val id: String,
+    val name: String,
+    val modified: Long,
+    val width: Int,
+    val height: Int
+)
+
+class LoadedProject(
+    val bitmap: Bitmap,
+    val geo: GeoState,
+    val adjust: Adjust,
+    val name: String,
+    val layers: List<LayerDef> = emptyList(),
+    val layerBitmaps: Map<Int, Bitmap> = emptyMap()
+)
+
+/**
+ * Projects on the device only: one folder per project holding the untouched source
+ * image plus project.json (the editable document). Saving writes a temp file and
+ * renames it, so a save that is interrupted cannot corrupt the project.
+ */
+object ProjectStore {
+
+    private const val META = "project.json"
+    private const val IMAGE = "source.img"
+
+    private fun root(ctx: Context): File = File(ctx.filesDir, "projects").apply { mkdirs() }
+
+    private fun folder(ctx: Context, id: String): File = File(root(ctx), id)
+
+    fun list(ctx: Context): List<ProjectInfo> {
+        val out = ArrayList<ProjectInfo>()
+        root(ctx).listFiles()?.forEach { d ->
+            if (!d.isDirectory) return@forEach
+            val meta = File(d, META)
+            if (!meta.exists()) return@forEach
+            try {
+                val o = JSONObject(meta.readText())
+                out.add(
+                    ProjectInfo(
+                        id = d.name,
+                        name = o.optString("name", d.name),
+                        modified = o.optLong("modified", meta.lastModified()),
+                        width = o.optInt("width", 0),
+                        height = o.optInt("height", 0)
+                    )
+                )
+            } catch (e: Exception) {
+                // a half-written folder is skipped, never shown broken
+            }
+        }
+        return out.sortedByDescending { it.modified }
+    }
+
+    fun save(
+        ctx: Context,
+        id: String?,
+        name: String,
+        srcUri: Uri?,
+        geo: GeoState,
+        adjust: Adjust,
+        width: Int,
+        height: Int,
+        layers: List<LayerDef> = emptyList(),
+        layerBitmaps: Map<Int, Bitmap> = emptyMap()
+    ): String {
+        val targetId = id ?: ("p" + System.currentTimeMillis())
+        val dir = folder(ctx, targetId)
+        dir.mkdirs()
+        val image = File(dir, IMAGE)
+        if (!image.exists() && srcUri != null) {
+            ctx.contentResolver.openInputStream(srcUri)?.use { input ->
+                image.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        // Layer images are stored as PNGs next to the source; the JSON keeps only
+        // their placement, so a reopened project stays fully editable.
+        val keep = HashSet<String>()
+        for (l in layers) {
+            if (l.srcPath == null) continue
+            val bmp = layerBitmaps[l.id] ?: continue
+            val fileName = "layer_" + l.id + ".png"
+            keep.add(fileName)
+            try {
+                File(dir, fileName).outputStream().use { out ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            } catch (t: Throwable) {
+                keep.remove(fileName)
+            }
+        }
+        dir.listFiles()?.forEach { f ->
+            if (f.name.startsWith("layer_") && f.name !in keep) f.delete()
+        }
+        val json = ProjectCodec.toJson(name, geo, adjust, width, height)
+        json.put("layers", ProjectCodec.layersJson(layers.filter { l -> l.srcPath != null && File(dir, "layer_" + l.id + ".png").exists() }))
+        val target = File(dir, META)
+        val tmp = File(dir, "$META.tmp")
+        tmp.writeText(json.toString())
+        if (!tmp.renameTo(target)) {
+            target.writeText(json.toString())
+            tmp.delete()
+        }
+        return targetId
+    }
+
+    fun load(ctx: Context, id: String): LoadedProject {
+        val dir = folder(ctx, id)
+        val meta = File(dir, META)
+        if (!meta.exists()) throw IOException("المشروع مش موجود")
+        val o = JSONObject(meta.readText())
+        val image = File(dir, IMAGE)
+        if (!image.exists()) throw IOException("الصورة الأصلية للمشروع مش موجودة")
+        val bmp = ImageIo.load(ctx, Uri.fromFile(image), ImageIo.MAX_SIDE)
+        val layers = ProjectCodec.layersFrom(o)
+        val maps = HashMap<Int, Bitmap>()
+        for (l in layers) {
+            val f = File(dir, l.srcPath ?: continue)
+            if (!f.exists()) continue
+            val lb = try { ImageIo.load(ctx, Uri.fromFile(f), ImageIo.MAX_SIDE) } catch (t: Throwable) { null }
+            if (lb != null) maps[l.id] = lb
+        }
+        return LoadedProject(
+            bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
+            o.optString("name", "مشروع"),
+            layers.filter { maps.containsKey(it.id) }, maps
+        )
+    }
+
+    fun delete(ctx: Context, id: String) {
+        folder(ctx, id).deleteRecursively()
+    }
+}
+
+/** JSON form of the document. Only parameters, never pixels. */
+object ProjectCodec {
+
+    fun toJson(name: String, geo: GeoState, adjust: Adjust, width: Int, height: Int): JSONObject {
+        val o = JSONObject()
+        o.put("version", 1)
+        o.put("name", name)
+        o.put("modified", System.currentTimeMillis())
+        o.put("width", width)
+        o.put("height", height)
+
+        val g = JSONObject()
+        g.put("rotation", geo.rotation.toDouble())
+        g.put("flipH", geo.flipH)
+        g.put("flipV", geo.flipV)
+        g.put("crop", numbers(geo.crop))
+        g.put("aspect", geo.aspect.toDouble())
+        geo.quad?.let { g.put("quad", numbers(it)) }
+        o.put("geo", g)
+
+        val a = JSONObject()
+        a.put("brightness", adjust.brightness.toDouble())
+        a.put("contrast", adjust.contrast.toDouble())
+        a.put("saturation", adjust.saturation.toDouble())
+        a.put("temperature", adjust.temperature.toDouble())
+        a.put("highlights", adjust.highlights.toDouble())
+        a.put("shadows", adjust.shadows.toDouble())
+        a.put("vignette", adjust.vignette.toDouble())
+        a.put("filterId", adjust.filterId)
+        a.put("filterIntensity", adjust.filterIntensity.toDouble())
+        a.put("wbR", adjust.wbR.toDouble())
+        a.put("wbG", adjust.wbG.toDouble())
+        a.put("wbB", adjust.wbB.toDouble())
+        a.put("blur", adjust.blur.toDouble())
+        a.put("backgroundBlur", adjust.backgroundBlur.toDouble())
+        a.put("sharpness", adjust.sharpness.toDouble())
+        a.put("clarity", adjust.clarity.toDouble())
+        a.put("maskCx", adjust.maskCx.toDouble())
+        a.put("maskCy", adjust.maskCy.toDouble())
+        a.put("maskRx", adjust.maskRx.toDouble())
+        a.put("maskRy", adjust.maskRy.toDouble())
+        a.put("maskFeather", adjust.maskFeather.toDouble())
+        a.put("hslHue", numbers(adjust.hslHue))
+        a.put("hslSat", numbers(adjust.hslSat))
+        a.put("hslLum", numbers(adjust.hslLum))
+        val curve = JSONObject()
+        curve.put("master", points(adjust.curve.master))
+        curve.put("red", points(adjust.curve.red))
+        curve.put("green", points(adjust.curve.green))
+        curve.put("blue", points(adjust.curve.blue))
+        a.put("curve", curve)
+        o.put("adjust", a)
+        return o
+    }
+
+    fun layersJson(layers: List<LayerDef>): JSONArray {
+        val arr = JSONArray()
+        for (l in layers) {
+            if (l.srcPath == null) continue
+            val o = JSONObject()
+            o.put("id", l.id)
+            o.put("name", l.name)
+            o.put("visible", l.visible)
+            o.put("opacity", l.opacity.toDouble())
+            o.put("cx", l.cx.toDouble())
+            o.put("cy", l.cy.toDouble())
+            o.put("scale", l.scale.toDouble())
+            o.put("rot", l.rot.toDouble())
+            o.put("blend", l.blend.name)
+            arr.put(o)
+        }
+        return arr
+    }
+
+    fun layersFrom(o: JSONObject): List<LayerDef> {
+        val arr = o.optJSONArray("layers") ?: return emptyList()
+        val out = ArrayList<LayerDef>()
+        for (i in 0 until arr.length()) {
+            val l = arr.optJSONObject(i) ?: continue
+            val id = l.optInt("id", 0)
+            if (id <= 0) continue
+            out.add(
+                LayerDef(
+                    id = id,
+                    name = l.optString("name", "طبقة"),
+                    visible = l.optBoolean("visible", true),
+                    opacity = l.optDouble("opacity", 1.0).toFloat(),
+                    srcPath = "layer_" + id + ".png",
+                    cx = l.optDouble("cx", 0.5).toFloat(),
+                    cy = l.optDouble("cy", 0.5).toFloat(),
+                    scale = l.optDouble("scale", 1.0).toFloat(),
+                    rot = l.optDouble("rot", 0.0).toFloat(),
+                    blend = try { BlendMode.valueOf(l.optString("blend", "Normal")) } catch (t: Throwable) { BlendMode.Normal }
+                )
+            )
+        }
+        return out
+    }
+
+    fun geoFrom(o: JSONObject): GeoState {
+        val g = o.optJSONObject("geo") ?: return GeoState()
+        val crop = floats(g.optJSONArray("crop"), floatArrayOf(0f, 0f, 1f, 1f))
+        val quad = g.optJSONArray("quad")?.let { floats(it, floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)) }
+        return GeoState(
+            rotation = g.optDouble("rotation", 0.0).toFloat(),
+            flipH = g.optBoolean("flipH", false),
+            flipV = g.optBoolean("flipV", false),
+            crop = crop,
+            aspect = g.optDouble("aspect", -1.0).toFloat(),
+            quad = quad
+        )
+    }
+
+    fun adjustFrom(o: JSONObject): Adjust {
+        val a = Adjust()
+        val j = o.optJSONObject("adjust") ?: return a
+        a.brightness = j.optDouble("brightness", 0.0).toFloat()
+        a.contrast = j.optDouble("contrast", 0.0).toFloat()
+        a.saturation = j.optDouble("saturation", 0.0).toFloat()
+        a.temperature = j.optDouble("temperature", 0.0).toFloat()
+        a.highlights = j.optDouble("highlights", 0.0).toFloat()
+        a.shadows = j.optDouble("shadows", 0.0).toFloat()
+        a.vignette = j.optDouble("vignette", 0.0).toFloat()
+        a.filterId = j.optInt("filterId", 0)
+        a.filterIntensity = j.optDouble("filterIntensity", 1.0).toFloat()
+        a.wbR = j.optDouble("wbR", 1.0).toFloat()
+        a.wbG = j.optDouble("wbG", 1.0).toFloat()
+        a.wbB = j.optDouble("wbB", 1.0).toFloat()
+        a.blur = j.optDouble("blur", 0.0).toFloat()
+        a.backgroundBlur = j.optDouble("backgroundBlur", 0.0).toFloat()
+        a.sharpness = j.optDouble("sharpness", 0.0).toFloat()
+        a.clarity = j.optDouble("clarity", 0.0).toFloat()
+        a.maskCx = j.optDouble("maskCx", 0.5).toFloat()
+        a.maskCy = j.optDouble("maskCy", 0.45).toFloat()
+        a.maskRx = j.optDouble("maskRx", 0.42).toFloat()
+        a.maskRy = j.optDouble("maskRy", 0.58).toFloat()
+        a.maskFeather = j.optDouble("maskFeather", 0.3).toFloat()
+        readInto(j.optJSONArray("hslHue"), a.hslHue)
+        readInto(j.optJSONArray("hslSat"), a.hslSat)
+        readInto(j.optJSONArray("hslLum"), a.hslLum)
+        val curve = j.optJSONObject("curve")
+        if (curve != null) {
+            readChannel(curve.optJSONArray("master"), a.curve.master)
+            readChannel(curve.optJSONArray("red"), a.curve.red)
+            readChannel(curve.optJSONArray("green"), a.curve.green)
+            readChannel(curve.optJSONArray("blue"), a.curve.blue)
+        }
+        return a
+    }
+
+    private fun numbers(values: FloatArray): JSONArray {
+        val arr = JSONArray()
+        for (v in values) arr.put(v.toDouble())
+        return arr
+    }
+
+    private fun points(ch: Curve.Channel): JSONArray {
+        val arr = JSONArray()
+        for (i in 0 until ch.count) {
+            val pair = JSONArray()
+            pair.put(ch.xs[i].toDouble())
+            pair.put(ch.ys[i].toDouble())
+            arr.put(pair)
+        }
+        return arr
+    }
+
+    private fun floats(arr: JSONArray?, fallback: FloatArray): FloatArray {
+        if (arr == null || arr.length() != fallback.size) return fallback
+        val out = FloatArray(arr.length())
+        for (i in 0 until arr.length()) out[i] = arr.optDouble(i, 0.0).toFloat()
+        return out
+    }
+
+    private fun readInto(arr: JSONArray?, target: FloatArray) {
+        if (arr == null) return
+        for (i in 0 until minOf(arr.length(), target.size)) target[i] = arr.optDouble(i, 0.0).toFloat()
+    }
+
+    private fun readChannel(arr: JSONArray?, ch: Curve.Channel) {
+        if (arr == null || arr.length() < 2) return
+        ch.reset()
+        ch.count = 0
+        for (i in 0 until arr.length()) {
+            val pair = arr.optJSONArray(i) ?: continue
+            ch.add(pair.optDouble(0, 0.0).toFloat(), pair.optDouble(1, 0.0).toFloat())
+        }
+        if (ch.count < 2) ch.reset()
+    }
+}

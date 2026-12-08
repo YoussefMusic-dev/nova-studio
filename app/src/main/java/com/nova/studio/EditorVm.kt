@@ -18,13 +18,28 @@ enum class Tool(val label: String) {
     Curves("منحنيات"),
     Crop("قص"),
     Perspective("منظور"),
-    Blur("بلور")
+    Blur("بلور"),
+    Layers("طبقات")
 }
 
 /** One point in the edit history: geometry plus colour parameters, deep copied. */
 class Snapshot(val geo: GeoState, val adjust: Adjust)
 
-class EditorVm(val appContext: Context, val source: Bitmap, val previewSrc: Bitmap) {
+class EditorVm(
+    val appContext: Context,
+    val source: Bitmap,
+    val previewSrc: Bitmap,
+    val sourceUri: android.net.Uri? = null,
+    initialProjectId: String? = null,
+    initialName: String = "مشروع جديد",
+    initialGeo: GeoState = GeoState(),
+    initialAdjust: Adjust? = null,
+    initialLayers: List<LayerDef> = emptyList(),
+    initialLayerBitmaps: Map<Int, Bitmap> = emptyMap()
+) {
+
+    var projectId by mutableStateOf(initialProjectId)
+    var projectName by mutableStateOf(initialName)
 
     private val undoStack = ArrayDeque<Snapshot>()
     private val redoStack = ArrayDeque<Snapshot>()
@@ -44,6 +59,11 @@ class EditorVm(val appContext: Context, val source: Bitmap, val previewSrc: Bitm
     var format by mutableStateOf(OutFormat.JPG)
     var quality by mutableStateOf(95f)
     var hslBand by mutableStateOf(0)
+
+    init {
+        geo = initialGeo
+        if (initialAdjust != null) adjust = initialAdjust
+    }
 
     val previewMode: PreviewMode
         get() = when (tool) {
@@ -147,6 +167,104 @@ class EditorVm(val appContext: Context, val source: Bitmap, val previewSrc: Bitm
 
     fun resetQuad() = record { geo = geo.copy(quad = null) }
 
+    // ---- layers ----
+
+    var layers by mutableStateOf(initialLayers)
+    var selectedLayerId by mutableStateOf(if (initialLayers.isEmpty()) -1 else initialLayers.last().id)
+    /** Bumped on every layer change so the preview knows to re-render. */
+    var layerKey by mutableStateOf(0)
+
+    private val layerBitmaps = HashMap<Int, Bitmap>().apply { putAll(initialLayerBitmaps) }
+    private var nextLayerId = if (initialLayers.isEmpty()) 100 else maxOf(100, initialLayers.maxOf { it.id } + 1)
+
+    fun layerBitmap(id: Int): Bitmap? = layerBitmaps[id]
+
+    private fun touchLayers() {
+        layerKey++
+        dirty = true
+    }
+
+    suspend fun addLayer(uri: android.net.Uri) {
+        busyLabel = "بضيف الطبقة…"
+        try {
+            val bmp = withContext(Dispatchers.IO) { ImageIo.load(appContext, uri, ImageIo.MAX_SIDE) }
+            val id = nextLayerId++
+            layerBitmaps[id] = bmp
+            val fitted = minOf(1f, bmp.width.toFloat() / maxOf(1, source.width))
+            layers = layers + LayerDef(
+                id = id,
+                name = "طبقة " + (layers.size + 1),
+                srcPath = uri.toString(),
+                scale = fitted
+            )
+            selectedLayerId = id
+            touchLayers()
+        } catch (t: Throwable) {
+            message = "الطبقة ما انضافتش"
+        } finally {
+            busyLabel = null
+        }
+    }
+
+    fun updateLayer(id: Int, block: (LayerDef) -> LayerDef) {
+        var hit = false
+        layers = layers.map { if (it.id == id) { hit = true; block(it) } else it }
+        if (hit) touchLayers()
+    }
+
+    fun deleteLayer(id: Int) {
+        layers = layers.filterNot { it.id == id }
+        if (selectedLayerId == id) selectedLayerId = layers.lastOrNull()?.id ?: -1
+        touchLayers()
+    }
+
+    fun duplicateLayer(id: Int) {
+        val src = layers.firstOrNull { it.id == id } ?: return
+        val nid = nextLayerId++
+        layerBitmaps[id]?.let { layerBitmaps[nid] = it }
+        layers = layers + src.copy(id = nid, name = src.name + " نسخة")
+        selectedLayerId = nid
+        touchLayers()
+    }
+
+    /** delta = +1 moves the layer up in the stack (drawn later). */
+    fun moveLayer(id: Int, delta: Int) {
+        val from = layers.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val to = (from + delta).coerceIn(0, layers.size - 1)
+        if (to == from) return
+        val list = layers.toMutableList()
+        val item = list.removeAt(from)
+        list.add(to, item)
+        layers = list
+        touchLayers()
+    }
+
+    fun toggleLayer(id: Int) = updateLayer(id) { it.copy(visible = !it.visible) }
+
+    fun setLayerOpacity(id: Int, v: Float) = updateLayer(id) { it.copy(opacity = v.coerceIn(0f, 1f)) }
+
+    fun setLayerBlend(id: Int, m: com.nova.studio.engine.BlendMode) = updateLayer(id) { it.copy(blend = m) }
+
+    fun setLayerScale(id: Int, v: Float) = updateLayer(id) { it.copy(scale = v.coerceIn(0.05f, 3f)) }
+
+    fun setLayerRot(id: Int, v: Float) = updateLayer(id) { it.copy(rot = v) }
+
+    fun setLayerCenter(id: Int, cx: Float, cy: Float) = updateLayer(id) { it.copy(cx = cx, cy = cy) }
+
+    /** Draws the visible image layers over a rendered base. */
+    fun compositeLayers(base: Bitmap): Bitmap {
+        if (layers.isEmpty()) return base
+        val pairs = ArrayList<Pair<LayerDef, Bitmap>>()
+        for (d in layers) {
+            if (!d.visible || d.opacity <= 0f || d.srcPath == null) continue
+            val b = layerBitmaps[d.id] ?: continue
+            pairs.add(d to b)
+        }
+        if (pairs.isEmpty()) return base
+        return Renderer.applyLayers(base, pairs)
+    }
+
     fun outputSize(): IntArray = Renderer.outputSize(source.width, source.height, geo)
 
     /** Strips a flat border from the photo: measured on a small render, stored as the crop. */
@@ -199,11 +317,32 @@ class EditorVm(val appContext: Context, val source: Bitmap, val previewSrc: Bitm
         }
     }
 
+    suspend fun saveProject() {
+        if (saving) return
+        saving = true
+        try {
+            val id = withContext(Dispatchers.IO) {
+                ProjectStore.save(
+                    appContext, projectId, projectName, sourceUri, geo, adjust,
+                    source.width, source.height, layers, layerBitmaps
+                )
+            }
+            projectId = id
+            dirty = false
+            message = "تم حفظ المشروع"
+        } catch (t: Throwable) {
+            message = "حفظ المشروع ما نجحش: " + (t.message ?: t.javaClass.simpleName)
+        } finally {
+            saving = false
+        }
+    }
+
     suspend fun doExport() {
         if (saving) return
         saving = true
         try {
-            val bmp = withContext(Dispatchers.Default) { Renderer.renderFull(source, geo, adjust) }
+            var bmp = withContext(Dispatchers.Default) { Renderer.renderFull(source, geo, adjust) }
+            bmp = withContext(Dispatchers.Default) { compositeLayers(bmp) }
             withContext(Dispatchers.IO) { ImageIo.save(appContext, bmp, format, quality.toInt()) }
             bmp.recycle()
             showExport = false

@@ -3,6 +3,7 @@ package com.nova.studio
 import android.graphics.Bitmap
 import com.nova.studio.engine.Adjust
 import com.nova.studio.engine.ColorPipeline
+import com.nova.studio.engine.Compositor
 import com.nova.studio.engine.Geo
 import com.nova.studio.engine.ImgBuffer
 import kotlin.math.max
@@ -72,6 +73,28 @@ object Renderer {
         val outH = max(1, (cropH * scale).roundToInt())
         val buf = Geo.render(toBuffer(src), rotation, flipH, flipV, crop, quad, outW, outH)
         ColorPipeline.apply(buf, adjust)
+        return toBitmap(buf)
+    }
+
+    /**
+     * Draws image layers over a rendered base, in list order. Placement is stored as
+     * fractions of the document size, so the same layer list works for the small
+     * preview and the full resolution export.
+     */
+    fun applyLayers(base: Bitmap, layers: List<Pair<LayerDef, Bitmap>>): Bitmap {
+        if (layers.isEmpty()) return base
+        var buf = toBuffer(base)
+        for ((def, bmp) in layers) {
+            if (!def.visible || def.opacity <= 0f || bmp.width <= 0 || bmp.height <= 0) continue
+            val lb = toBuffer(bmp)
+            val target = def.scale * buf.width
+            buf = Compositor.draw(
+                buf, lb,
+                def.cx * buf.width, def.cy * buf.height,
+                target / lb.width,
+                def.rot, def.opacity, def.blend
+            )
+        }
         return toBitmap(buf)
     }
 

@@ -35,7 +35,11 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "760m" }
+            all {
+                it.maxHeapSize = "760m"
+                // Robolectric's ImageDecoder shadow reflects into java.io on JDK 17
+                it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED")
+            }
         }
     }
 }

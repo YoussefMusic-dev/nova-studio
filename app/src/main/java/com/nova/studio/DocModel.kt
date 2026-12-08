@@ -1,6 +1,7 @@
 package com.nova.studio
 
 import com.nova.studio.engine.Adjust
+import com.nova.studio.engine.BlendMode
 
 /**
  * Non-destructive document model.
@@ -26,7 +27,16 @@ data class LayerDef(
     val name: String = "الصورة",
     val visible: Boolean = true,
     val opacity: Float = 1f,
-    val adjust: Adjust = Adjust()
+    val adjust: Adjust = Adjust(),
+    /** Where the layer image came from; null means the base photo itself. */
+    val srcPath: String? = null,
+    /** Centre of the layer, as a fraction of the document width and height. */
+    val cx: Float = 0.5f,
+    val cy: Float = 0.5f,
+    /** Layer width as a fraction of the document width. */
+    val scale: Float = 1f,
+    val rot: Float = 0f,
+    val blend: BlendMode = BlendMode.Normal
 )
 
 data class NovaDocument(
