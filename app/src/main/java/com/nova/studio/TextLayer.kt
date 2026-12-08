@@ -2,7 +2,9 @@ package com.nova.studio
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.Typeface
 
 /**
@@ -23,14 +25,30 @@ object TextRender {
             typeface = custom ?: if (def.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             textAlign = Paint.Align.CENTER
             if (def.shadow) setShadowLayer(sizePx * 0.07f, sizePx * 0.03f, sizePx * 0.03f, 0xB3000000.toInt())
+            if (def.glow) setShadowLayer(sizePx * 0.22f, 0f, 0f, def.glowColor)
         }
         val lines = wrap(text, paint, w - 2 * pad)
-        val lineH = sizePx * 1.25f
+        val lineH = sizePx * def.lineSpacing.coerceIn(0.8f, 3f)
         val h = (lines.size * lineH + pad * 2).toInt().coerceIn(1, 8192)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
+        if (def.gradient) {
+            paint.shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(), def.color, def.gradientEnd, Shader.TileMode.CLAMP
+            )
+        }
+        val stroke = if (def.outline) {
+            Paint(paint).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = sizePx * 0.07f
+                color = def.outlineColor
+                shader = null
+                clearShadowLayer()
+            }
+        } else null
         var y = pad + sizePx
         for (line in lines) {
+            if (stroke != null) canvas.drawText(line, w / 2f, y, stroke)
             canvas.drawText(line, w / 2f, y, paint)
             y += lineH
         }

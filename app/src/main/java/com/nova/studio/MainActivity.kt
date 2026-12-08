@@ -1,6 +1,7 @@
 package com.nova.studio
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -199,10 +200,38 @@ fun NovaRoot() {
         }
     }
 
+    var captureUri by remember { mutableStateOf<Uri?>(null) }
+    val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = captureUri
+        if (ok && uri != null) {
+            loading = true
+            error = null
+            scope.launch {
+                try {
+                    val pair = withContext(Dispatchers.IO) {
+                        val full = ImageIo.load(context, uri, ImageIo.MAX_SIDE)
+                        Capture.prune(context)
+                        full to previewOf(full)
+                    }
+                    editor = EditorVm(context.applicationContext, pair.first, pair.second, uri)
+                } catch (t: Throwable) {
+                    error = Ui.t("مش قادر أفتح الصورة: ", "Cannot open the photo: ") + (t.message ?: t.javaClass.simpleName)
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
+
     val current = editor
     if (current == null) {
         HomeScreen(
             onPick = { picker.launch("image/*") },
+            onCapture = {
+                val uri = Capture.newImageUri(context)
+                captureUri = uri
+                capture.launch(uri)
+            },
             loading = loading,
             error = error,
             projects = projects,
@@ -274,6 +303,7 @@ private fun HomeScreen(
     onTemplate: (Template) -> Unit,
     onCanvas: (CanvasPreset) -> Unit,
     onPick: () -> Unit,
+    onCapture: () -> Unit,
     onImport: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleLang: () -> Unit,
@@ -328,6 +358,16 @@ private fun HomeScreen(
                 Ui.t("افتح صورة من المعرض", "Open a photo from the gallery"),
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 26.dp, vertical = 15.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            color = CardColor, shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.clickable(enabled = !loading) { onCapture() }
+        ) {
+            Text(
+                Ui.t("التقاط صورة بالكاميرا", "Take a photo"), color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
             )
         }
         Spacer(Modifier.height(10.dp))

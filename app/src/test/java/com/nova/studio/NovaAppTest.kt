@@ -774,4 +774,57 @@ class NovaAppTest {
         val neutral = Renderer.renderFull(grey, GeoState(), Adjust()).getPixel(24, 24)
         assertTrue("neutral leaves grey alone, got " + Color.red(neutral), Math.abs(Color.red(neutral) - 128) <= 3)
     }
+
+    @Test
+    fun cameraCaptureUriLivesInAppCache() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val uri = Capture.newImageUri(ctx)
+        assertEquals("content", uri.scheme)
+        assertEquals(Capture.authority(ctx), uri.authority)
+        val dir = java.io.File(ctx.cacheDir, "captures")
+        assertTrue("captures dir", dir.isDirectory)
+        val file = java.io.File(dir, uri.lastPathSegment!!)
+        file.writeBytes(byteArrayOf(1, 2, 3))
+        assertTrue(file.exists())
+        assertNotNull("file resolves back", Capture.fileFor(ctx, uri))
+        file.setLastModified(0L)
+        Capture.prune(ctx)
+        assertEquals("old captures pruned", null, Capture.fileFor(ctx, uri))
+    }
+
+    @Test
+    fun textEffectsRender() {
+        val base = LayerDef(id = 1, text = "NOVA تدرج", fontSize = 0.09f, scale = 0.9f, color = Color.WHITE)
+        fun ink(b: Bitmap): Int {
+            var n = 0
+            for (y in 0 until b.height) for (x in 0 until b.width) if (Color.alpha(b.getPixel(x, y)) > 10) n++
+            return n
+        }
+        val plain = TextRender.toBitmap(base, 600)
+        val outlined = TextRender.toBitmap(base.copy(outline = true), 600)
+        val glowing = TextRender.toBitmap(base.copy(glow = true), 600)
+        val gradient = TextRender.toBitmap(base.copy(gradient = true), 600)
+        assertTrue("outline adds ink", ink(outlined) > ink(plain))
+        assertTrue("glow adds ink", ink(glowing) > ink(plain))
+        assertTrue("gradient paints", ink(gradient) > 100)
+        var tinted = 0
+        for (y in 0 until gradient.height) for (x in 0 until gradient.width) {
+            val p = gradient.getPixel(x, y)
+            if (Color.alpha(p) > 200 && Color.blue(p) > Color.red(p) + 20) tinted++
+        }
+        assertTrue("gradient reaches its end colour", tinted > 50)
+        val tight = TextRender.toBitmap(base.copy(text = "سطر\nسطر", lineSpacing = 1f), 600)
+        val loose = TextRender.toBitmap(base.copy(text = "سطر\nسطر", lineSpacing = 2f), 600)
+        assertTrue("line spacing grows the box", loose.height > tight.height + 10)
+        val sheet = Bitmap.createBitmap(600, plain.height * 4, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        c.drawColor(Color.rgb(20, 20, 28))
+        listOf(plain, outlined, glowing, gradient).forEachIndexed { i, b ->
+            c.drawBitmap(b, 0f, (i * plain.height).toFloat(), null)
+        }
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-text-effects.png").outputStream().use {
+            sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }

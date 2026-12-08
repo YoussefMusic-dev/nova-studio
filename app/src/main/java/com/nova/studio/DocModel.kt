@@ -46,6 +46,13 @@ data class LayerDef(
     val color: Int = 0xFFFFFFFF.toInt(),
     val bold: Boolean = false,
     val shadow: Boolean = false,
+    val outline: Boolean = false,
+    val outlineColor: Int = 0xFF000000.toInt(),
+    val glow: Boolean = false,
+    val glowColor: Int = 0xFFFFD54F.toInt(),
+    val gradient: Boolean = false,
+    val gradientEnd: Int = 0xFF9C8CFF.toInt(),
+    val lineSpacing: Float = 1.25f,
     /** Empty means the system font; otherwise a bundled or imported font id. */
     val fontId: String = "",
     /** Non-null for a shape layer: rect, ellipse, triangle or star. */

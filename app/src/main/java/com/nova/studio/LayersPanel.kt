@@ -257,6 +257,15 @@ private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
                         TextButton(onClick = { vm.toggleLayerShadow(sel.id) }) {
                             Text(if (sel.shadow) Ui.t("ظل ✓", "Shadow ✓") else Ui.t("ظل", "Shadow"), color = LText, fontSize = 12.sp)
                         }
+                        TextButton(onClick = { vm.toggleLayerOutline(sel.id) }) {
+                            Text(if (sel.outline) Ui.t("حدود ✓", "Outline ✓") else Ui.t("حدود", "Outline"), color = LText, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { vm.toggleLayerGlow(sel.id) }) {
+                            Text(if (sel.glow) Ui.t("توهج ✓", "Glow ✓") else Ui.t("توهج", "Glow"), color = LText, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { vm.toggleLayerGradient(sel.id) }) {
+                            Text(if (sel.gradient) Ui.t("تدرج ✓", "Gradient ✓") else Ui.t("تدرج", "Gradient"), color = LText, fontSize = 12.sp)
+                        }
                         TextButton(onClick = { open = false }) {
                             Text(Ui.t("تم", "Done"), color = LAccent, fontSize = 13.sp)
                         }

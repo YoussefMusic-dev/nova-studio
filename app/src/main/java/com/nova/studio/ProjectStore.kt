@@ -370,6 +370,13 @@ object ProjectCodec {
             o.put("color", l.color)
             o.put("bold", l.bold)
             o.put("shadow", l.shadow)
+            o.put("outline", l.outline)
+            o.put("outlineColor", l.outlineColor)
+            o.put("glow", l.glow)
+            o.put("glowColor", l.glowColor)
+            o.put("gradient", l.gradient)
+            o.put("gradientEnd", l.gradientEnd)
+            o.put("lineSpacing", l.lineSpacing.toDouble())
             o.put("fontId", l.fontId)
             l.shape?.let { o.put("shape", it) }
             l.frame?.let { o.put("frame", it) }
@@ -406,6 +413,13 @@ object ProjectCodec {
                     color = l.optInt("color", 0xFFFFFFFF.toInt()),
                     bold = l.optBoolean("bold", false),
                     shadow = l.optBoolean("shadow", false),
+                    outline = l.optBoolean("outline", false),
+                    outlineColor = l.optInt("outlineColor", 0xFF000000.toInt()),
+                    glow = l.optBoolean("glow", false),
+                    glowColor = l.optInt("glowColor", 0xFFFFD54F.toInt()),
+                    gradient = l.optBoolean("gradient", false),
+                    gradientEnd = l.optInt("gradientEnd", 0xFF9C8CFF.toInt()),
+                    lineSpacing = l.optDouble("lineSpacing", 1.25).toFloat(),
                     fontId = l.optString("fontId", ""),
                     shape = if (l.has("shape")) l.optString("shape", "rect") else null,
                     frame = if (l.has("frame")) l.optString("frame", "thin") else null,

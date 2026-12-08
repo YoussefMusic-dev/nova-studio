@@ -382,6 +382,10 @@ class EditorVm(
     fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
 
     fun toggleLayerShadow(id: Int) = updateLayer(id) { it.copy(shadow = !it.shadow) }
+    fun toggleLayerOutline(id: Int) = updateLayer(id) { it.copy(outline = !it.outline) }
+    fun toggleLayerGlow(id: Int) = updateLayer(id) { it.copy(glow = !it.glow) }
+    fun toggleLayerGradient(id: Int) = updateLayer(id) { it.copy(gradient = !it.gradient) }
+    fun setLayerLineSpacing(id: Int, v: Float) = updateLayer(id) { it.copy(lineSpacing = v.coerceIn(0.8f, 3f)) }
 
     // ---- selection ----
 
