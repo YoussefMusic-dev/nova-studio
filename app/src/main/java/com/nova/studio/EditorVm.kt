@@ -11,18 +11,21 @@ import com.nova.studio.engine.Geo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Tool(val label: String) {
-    Adjust("تعديل"),
-    Filters("فلاتر"),
-    Hsl("HSL"),
-    Curves("منحنيات"),
-    Crop("قص"),
-    Perspective("منظور"),
-    Blur("بلور"),
-    Layers("طبقات"),
-    Draw("رسم"),
-    Effects("مؤثرات")
+enum class Tool(val labelAr: String, val labelEn: String) {
+    Adjust("تعديل", "Adjust"),
+    Filters("فلاتر", "Filters"),
+    Hsl("HSL", "HSL"),
+    Curves("منحنيات", "Curves"),
+    Crop("قص", "Crop"),
+    Perspective("منظور", "Perspective"),
+    Blur("بلور", "Blur"),
+    Layers("طبقات", "Layers"),
+    Draw("رسم", "Draw"),
+    Effects("مؤثرات", "Effects")
 }
+
+/** Tool name in the current interface language. */
+val Tool.label: String get() = Ui.t(labelAr, labelEn)
 
 /** One point in the edit history: geometry plus colour parameters, deep copied. */
 class Snapshot(val geo: GeoState, val adjust: Adjust)
@@ -33,7 +36,7 @@ class EditorVm(
     val previewSrc: Bitmap,
     val sourceUri: android.net.Uri? = null,
     initialProjectId: String? = null,
-    initialName: String = "مشروع جديد",
+    initialName: String = Ui.t("مشروع جديد", "New project"),
     initialGeo: GeoState = GeoState(),
     initialAdjust: Adjust? = null,
     initialLayers: List<LayerDef> = emptyList(),
@@ -194,7 +197,7 @@ class EditorVm(
     }
 
     suspend fun addLayer(uri: android.net.Uri) {
-        busyLabel = "بضيف الطبقة…"
+        busyLabel = Ui.t("بضيف الطبقة…", "Adding the layer…")
         try {
             val bmp = withContext(Dispatchers.IO) { ImageIo.load(appContext, uri, ImageIo.MAX_SIDE) }
             val id = nextLayerId++
@@ -209,7 +212,7 @@ class EditorVm(
             selectedLayerId = id
             touchLayers()
         } catch (t: Throwable) {
-            message = "الطبقة ما انضافتش"
+            message = Ui.t("الطبقة ما انضافتش", "The layer could not be added")
         } finally {
             busyLabel = null
         }
@@ -298,7 +301,7 @@ class EditorVm(
 
     // ---- text layers ----
 
-    fun addTextLayer(text: String = "اكتب هنا") {
+    fun addTextLayer(text: String = Ui.t("اكتب هنا", "Type here")) {
         val id = nextLayerId++
         layers = layers + LayerDef(
             id = id,
@@ -384,7 +387,7 @@ class EditorVm(
     var groups by mutableStateOf(initialGroups)
     private var nextGroupId = if (initialGroups.isEmpty()) 1 else initialGroups.maxOf { it.id } + 1
 
-    fun createGroup(name: String = "جموعة") {
+    fun createGroup(name: String = Ui.t("جموعة", "Group")) {
         val g = LayerGroup(id = nextGroupId++, name = name)
         groups = groups + g
         val sel = selectedLayerId
@@ -422,7 +425,7 @@ class EditorVm(
             return
         }
         if (idx == 0) {
-            message = "مفيش طبقة تحتها تقص عليها"
+            message = Ui.t("مفيش طبقة تحتها تقص عليها", "There is no layer below to clip to")
             return
         }
         val below = layers[idx - 1]
@@ -507,7 +510,7 @@ class EditorVm(
 
     /** Strips a flat border from the photo: measured on a small render, stored as the crop. */
     suspend fun autoTrimEdges() {
-        busyLabel = "بحسب القص التلقائي…"
+        busyLabel = Ui.t("بحسب القص التلقائي…", "Measuring the auto trim…")
         try {
             val trim = withContext(Dispatchers.Default) {
                 val bmp = Renderer.renderPreview(
@@ -519,7 +522,7 @@ class EditorVm(
             }
             record { setCrop(trim) }
         } catch (t: Throwable) {
-            message = "القص التلقائي ما نجحش"
+            message = Ui.t("القص التلقائي ما نجحش", "Auto trim failed")
         } finally {
             busyLabel = null
         }
@@ -527,7 +530,7 @@ class EditorVm(
 
     /** Gray-world white balance measured on the current photo. */
     suspend fun autoWhiteBalance() {
-        busyLabel = "بحسب توازن الأبيض…"
+        busyLabel = Ui.t("بحسب توازن الأبيض…", "Measuring white balance…")
         try {
             val gains = withContext(Dispatchers.Default) {
                 val small = Bitmap.createScaledBitmap(
@@ -547,9 +550,9 @@ class EditorVm(
                     it.wbB = gains[2]
                 }
             }
-            message = "اتظبط توازن الأبيض"
+            message = Ui.t("اتظبط توازن الأبيض", "White balance adjusted")
         } catch (t: Throwable) {
-            message = "توازن الأبيض ما نجحش"
+            message = Ui.t("توازن الأبيض ما نجحش", "White balance failed")
         } finally {
             busyLabel = null
         }
@@ -568,9 +571,9 @@ class EditorVm(
             }
             projectId = id
             dirty = false
-            message = "تم حفظ المشروع"
+            message = Ui.t("تم حفظ المشروع", "Project saved")
         } catch (t: Throwable) {
-            message = "حفظ المشروع ما نجحش: " + (t.message ?: t.javaClass.simpleName)
+            message = Ui.t("حفظ المشروع ما نجحش: ", "Saving the project failed: ") + (t.message ?: t.javaClass.simpleName)
         } finally {
             saving = false
         }
@@ -587,9 +590,9 @@ class EditorVm(
             withContext(Dispatchers.IO) { ImageIo.save(appContext, bmp, format, quality.toInt()) }
             bmp.recycle()
             showExport = false
-            message = "تم الحفظ في المعرض"
+            message = Ui.t("تم الحفظ في المعرض", "Saved to the gallery")
         } catch (t: Throwable) {
-            message = "التصدير ما نجحش: " + (t.message ?: t.javaClass.simpleName)
+            message = Ui.t("التصدير ما نجحش: ", "Export failed: ") + (t.message ?: t.javaClass.simpleName)
         } finally {
             saving = false
         }

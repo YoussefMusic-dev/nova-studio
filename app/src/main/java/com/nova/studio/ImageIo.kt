@@ -59,7 +59,7 @@ object ImageIo {
         val cr = ctx.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("مش قادر أقرا الصورة")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException(Ui.t("مش قادر أقرا الصورة", "Cannot read the photo"))
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val opts = BitmapFactory.Options().apply {
@@ -67,7 +67,7 @@ object ImageIo {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-            ?: throw IOException("مش قادر أفتح الصورة")
+            ?: throw IOException(Ui.t("مش قادر أفتح الصورة", "Cannot open the photo"))
         val orientation = try {
             cr.openInputStream(uri)?.use {
                 ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
@@ -107,7 +107,7 @@ object ImageIo {
         } else {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("مش قادر أعمل ملف في المعرض")
+        val uri = resolver.insert(collection, values) ?: throw IOException(Ui.t("مش قادر أعمل ملف في المعرض", "Cannot create a file in the gallery"))
         try {
             resolver.openOutputStream(uri)?.use { out ->
                 val cf: Bitmap.CompressFormat = when (format) {
@@ -116,8 +116,8 @@ object ImageIo {
                     OutFormat.WEBP -> if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
                 }
                 val q = if (format == OutFormat.PNG) 100 else quality.coerceIn(1, 100)
-                if (!bmp.compress(cf, q, out)) throw IOException("مش قادر أرمّز الصورة")
-            } ?: throw IOException("مش قادر أكتب في المعرض")
+                if (!bmp.compress(cf, q, out)) throw IOException(Ui.t("مش قادر أرمّز الصورة", "Cannot encode the photo"))
+            } ?: throw IOException(Ui.t("مش قادر أكتب في المعرض", "Cannot write to the gallery"))
         } catch (t: Throwable) {
             runCatching { resolver.delete(uri, null, null) }
             throw t

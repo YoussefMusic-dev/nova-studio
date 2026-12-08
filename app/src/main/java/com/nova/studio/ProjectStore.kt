@@ -173,10 +173,10 @@ object ProjectStore {
     fun load(ctx: Context, id: String): LoadedProject {
         val dir = folder(ctx, id)
         val meta = File(dir, META)
-        if (!meta.exists()) throw IOException("المشروع مش موجود")
+        if (!meta.exists()) throw IOException(Ui.t("المشروع مش موجود", "The project does not exist"))
         val o = JSONObject(meta.readText())
         val image = File(dir, IMAGE)
-        if (!image.exists()) throw IOException("الصورة الأصلية للمشروع مش موجودة")
+        if (!image.exists()) throw IOException(Ui.t("الصورة الأصلية للمشروع مش موجودة", "The project's source image is missing"))
         val bmp = ImageIo.load(ctx, Uri.fromFile(image), ImageIo.MAX_SIDE)
         val layers = ProjectCodec.layersFrom(o)
         val maps = HashMap<Int, Bitmap>()
@@ -206,7 +206,7 @@ object ProjectStore {
         }
         return LoadedProject(
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
-            o.optString("name", "مشروع"),
+            o.optString("name", Ui.t("مشروع", "Project")),
             layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks,
             ProjectCodec.groupsFrom(o),
             o.optInt("effectId", 0),
@@ -217,7 +217,7 @@ object ProjectStore {
     /** Writes a project folder as one .nova file (a zip) the user can keep or share. */
     fun exportFile(ctx: Context, id: String, out: java.io.OutputStream) {
         val dir = folder(ctx, id)
-        if (!File(dir, META).exists()) throw IOException("المشروع مش موجود")
+        if (!File(dir, META).exists()) throw IOException(Ui.t("المشروع مش موجود", "The project does not exist"))
         java.util.zip.ZipOutputStream(out).use { zip ->
             dir.listFiles()?.forEach { f ->
                 if (!f.isFile) return@forEach
@@ -246,11 +246,11 @@ object ProjectStore {
                     entry = zip.nextEntry
                 }
             }
-            if (!File(dir, META).exists()) throw IOException("الملف مش مشروع NOVA")
+            if (!File(dir, META).exists()) throw IOException(Ui.t("الملف مش مشروع NOVA", "That file is not a NOVA project"))
             return id
         } catch (t: Throwable) {
             dir.deleteRecursively()
-            throw if (t is IOException) t else IOException(t.message ?: "استيراد فشل")
+            throw if (t is IOException) t else IOException(t.message ?: Ui.t("استيراد فشل", "Import failed"))
         }
     }
 
@@ -337,7 +337,7 @@ object ProjectCodec {
             out.add(
                 LayerGroup(
                     id = id,
-                    name = g.optString("name", "جموعة"),
+                    name = g.optString("name", Ui.t("جموعة", "Group")),
                     visible = g.optBoolean("visible", true),
                     opacity = g.optDouble("opacity", 1.0).toFloat()
                 )
@@ -384,7 +384,7 @@ object ProjectCodec {
             out.add(
                 LayerDef(
                     id = id,
-                    name = l.optString("name", "طبقة"),
+                    name = l.optString("name", Ui.t("طبقة", "Layer")),
                     visible = l.optBoolean("visible", true),
                     opacity = l.optDouble("opacity", 1.0).toFloat(),
                     srcPath = "layer_" + id + ".png",

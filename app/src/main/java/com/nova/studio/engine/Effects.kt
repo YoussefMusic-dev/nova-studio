@@ -10,7 +10,13 @@ import kotlin.math.min
  */
 object Effects {
 
-    val names = listOf("بدون", "كرتون", "رسم بالقلم", "نيون", "قديم", "HDR")
+    val namesAr = listOf("بدون", "كرتون", "رسم بالقلم", "نيون", "قديم", "HDR")
+    val namesEn = listOf("None", "Cartoon", "Pencil", "Neon", "Vintage", "HDR")
+
+    fun name(id: Int): String =
+        com.nova.studio.Ui.t(namesAr.getOrElse(id) { "" }, namesEn.getOrElse(id) { "" })
+
+    fun count(): Int = namesAr.size
 
     fun apply(buf: ImgBuffer, id: Int, amount: Float) {
         if (id <= 0 || amount <= 0f) return

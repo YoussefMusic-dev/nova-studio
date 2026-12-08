@@ -20,16 +20,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nova.studio.engine.Effects
 
-private val EText = Color(0xFFEDEDF2)
-private val EAccent = Color(0xFF7C5CFF)
-private val ECard = Color(0xFF1C1C22)
+private val EText: Color @Composable get() = Ui.colors.textMain
+private val EAccent: Color @Composable get() = Ui.colors.accent
+private val ECard: Color @Composable get() = Ui.colors.card
 
 /** Artistic effects that work on neighbouring pixels. */
 @Composable
 fun EffectsPanel(vm: EditorVm) {
     Column(Modifier.fillMaxWidth().padding(10.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Effects.names.forEachIndexed { index, name ->
+            for (index in 0 until Effects.count()) {
+                val name = Effects.name(index)
                 val on = vm.effectId == index
                 Surface(
                     color = if (on) EAccent else ECard,
@@ -47,7 +48,7 @@ fun EffectsPanel(vm: EditorVm) {
         }
         if (vm.effectId > 0) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("القوة", color = EText, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+                Text(Ui.t("القوة", "Strength"), color = EText, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
                 Slider(
                     value = vm.effectAmount, onValueChange = { vm.effectAmount = it },
                     valueRange = 0f..1f, modifier = Modifier.weight(1f)

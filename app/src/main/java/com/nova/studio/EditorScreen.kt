@@ -63,22 +63,31 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.hypot
 
-val Bg = Color(0xFF101014)
-val Panel = Color(0xFF17171D)
-val CardColor = Color(0xFF23232B)
-val Accent = Color(0xFF4C8DFF)
-val TextMain = Color(0xFFEDEDF2)
-val TextDim = Color(0xFF9A9AA6)
+val Bg: Color @Composable get() = Ui.colors.bg
+val Panel: Color @Composable get() = Ui.colors.panel
+val CardColor: Color @Composable get() = Ui.colors.card
+val Accent: Color @Composable get() = Ui.colors.accent
+val TextMain: Color @Composable get() = Ui.colors.textMain
+val TextDim: Color @Composable get() = Ui.colors.textDim
 
-private val BAND_NAMES = listOf("أحمر", "برتقالي", "أصفر", "أخضر", "سماوي", "أزرق", "بنفسجي", "أرجواني")
-private val CURVE_NAMES = listOf("RGB", "أحمر", "أخضر", "أزرق")
+private val BAND_NAMES: List<String>
+    get() = listOf(
+        Ui.t("أحمر", "Red"), Ui.t("برتقالي", "Orange"), Ui.t("أصفر", "Yellow"),
+        Ui.t("أخضر", "Green"), Ui.t("سماوي", "Cyan"), Ui.t("أزرق", "Blue"),
+        Ui.t("بنفسجي", "Violet"), Ui.t("أرجواني", "Magenta")
+    )
 
-private enum class AspectPreset(val label: String, val value: Float) {
-    Free("حر", -1f),
-    Square("1:1", 1f),
-    Portrait45("4:5", 0.8f),
-    Story("9:16", 0.5625f),
-    Wide("16:9", 1.7777778f)
+private val CURVE_NAMES: List<String>
+    get() = listOf("RGB", Ui.t("أحمر", "Red"), Ui.t("أخضر", "Green"), Ui.t("أزرق", "Blue"))
+
+private enum class AspectPreset(val labelAr: String, val labelEn: String, val value: Float) {
+    Free("حر", "Free", -1f),
+    Square("1:1", "1:1", 1f),
+    Portrait45("4:5", "4:5", 0.8f),
+    Story("9:16", "9:16", 0.5625f),
+    Wide("16:9", "16:9", 1.7777778f);
+
+    val label: String get() = Ui.t(labelAr, labelEn)
 }
 
 @Composable
@@ -90,21 +99,21 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 Modifier.fillMaxWidth().background(Panel).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onClose) { Text("رجوع", color = TextDim, fontSize = 14.sp) }
+                TextButton(onClick = onClose) { Text(Ui.t("رجوع", "Back"), color = TextDim, fontSize = 14.sp) }
                 TextButton(onClick = { vm.undo() }, enabled = vm.canUndo) {
-                    Text("تراجع", color = if (vm.canUndo) TextMain else Color(0xFF4A4A55), fontSize = 13.sp)
+                    Text(Ui.t("تراجع", "Undo"), color = if (vm.canUndo) TextMain else Color(0xFF4A4A55), fontSize = 13.sp)
                 }
                 TextButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
-                    Text("إعادة", color = if (vm.canRedo) TextMain else Color(0xFF4A4A55), fontSize = 13.sp)
+                    Text(Ui.t("إعادة", "Redo"), color = if (vm.canRedo) TextMain else Color(0xFF4A4A55), fontSize = 13.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 Text("NOVA Studio", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { scope.launch { vm.saveProject() } }) {
-                    Text("حفظ", color = TextMain, fontSize = 13.sp)
+                    Text(Ui.t("حفظ", "Save"), color = TextMain, fontSize = 13.sp)
                 }
                 TextButton(onClick = { vm.showExport = true }) {
-                    Text("تصدير", color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(Ui.t("تصدير", "Export"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF0A0A0D))) {
@@ -154,7 +163,7 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color = Accent)
                             Spacer(Modifier.height(12.dp))
-                            Text("جاري التصدير…", color = TextMain, fontSize = 14.sp)
+                            Text(Ui.t("جاري التصدير…", "Exporting…"), color = TextMain, fontSize = 14.sp)
                         }
                     }
                 }
@@ -268,26 +277,26 @@ private fun SliderRow(
 @Composable
 private fun AdjustPanel(vm: EditorVm, scope: kotlinx.coroutines.CoroutineScope) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
-        SliderRow(vm, "السطوع", vm.adjust.brightness) { v -> vm.updateAdjust { it.brightness = v } }
-        SliderRow(vm, "التباين", vm.adjust.contrast) { v -> vm.updateAdjust { it.contrast = v } }
-        SliderRow(vm, "التشبع", vm.adjust.saturation) { v -> vm.updateAdjust { it.saturation = v } }
-        SliderRow(vm, "حرارة اللون", vm.adjust.temperature) { v -> vm.updateAdjust { it.temperature = v } }
-        SliderRow(vm, "الإبرازات", vm.adjust.highlights) { v -> vm.updateAdjust { it.highlights = v } }
-        SliderRow(vm, "الظلال", vm.adjust.shadows) { v -> vm.updateAdjust { it.shadows = v } }
-        SliderRow(vm, "الحدة", vm.adjust.sharpness, 0f..1f) { v -> vm.updateAdjust { it.sharpness = v } }
-        SliderRow(vm, "الوضوح", vm.adjust.clarity, 0f..1f) { v -> vm.updateAdjust { it.clarity = v } }
-        SliderRow(vm, "فينييت", vm.adjust.vignette, 0f..1f) { v -> vm.updateAdjust { it.vignette = v } }
+        SliderRow(vm, Ui.t("السطوع", "Brightness"), vm.adjust.brightness) { v -> vm.updateAdjust { it.brightness = v } }
+        SliderRow(vm, Ui.t("التباين", "Contrast"), vm.adjust.contrast) { v -> vm.updateAdjust { it.contrast = v } }
+        SliderRow(vm, Ui.t("التشبع", "Saturation"), vm.adjust.saturation) { v -> vm.updateAdjust { it.saturation = v } }
+        SliderRow(vm, Ui.t("حرارة اللون", "Temperature"), vm.adjust.temperature) { v -> vm.updateAdjust { it.temperature = v } }
+        SliderRow(vm, Ui.t("الإبرازات", "Highlights"), vm.adjust.highlights) { v -> vm.updateAdjust { it.highlights = v } }
+        SliderRow(vm, Ui.t("الظلال", "Shadows"), vm.adjust.shadows) { v -> vm.updateAdjust { it.shadows = v } }
+        SliderRow(vm, Ui.t("الحدة", "Sharpness"), vm.adjust.sharpness, 0f..1f) { v -> vm.updateAdjust { it.sharpness = v } }
+        SliderRow(vm, Ui.t("الوضوح", "Clarity"), vm.adjust.clarity, 0f..1f) { v -> vm.updateAdjust { it.clarity = v } }
+        SliderRow(vm, Ui.t("فينييت", "Vignette"), vm.adjust.vignette, 0f..1f) { v -> vm.updateAdjust { it.vignette = v } }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Chip("توازن أبيض تلقائي", vm.adjust.wbR != 1f || vm.adjust.wbB != 1f) {
+            Chip(Ui.t("توازن أبيض تلقائي", "Auto white balance"), vm.adjust.wbR != 1f || vm.adjust.wbB != 1f) {
                 scope.launch { vm.autoWhiteBalance() }
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { vm.resetAdjust() }) {
-                Text("إعادة ضبط الكل", color = TextDim, fontSize = 12.sp)
+                Text(Ui.t("إعادة ضبط الكل", "Reset everything"), color = TextDim, fontSize = 12.sp)
             }
         }
     }
@@ -312,11 +321,11 @@ private fun FiltersPanel(vm: EditorVm) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        SliderRow(vm, "شدة الفلتر", vm.adjust.filterIntensity, 0f..1f) { v ->
+        SliderRow(vm, Ui.t("شدة الفلتر", "Filter strength"), vm.adjust.filterIntensity, 0f..1f) { v ->
             vm.updateAdjust { it.filterIntensity = v }
         }
         Text(
-            "الفلتر بيتحفظ كأرقام مش بيتحرق في الصورة، فتقدر ترجع تغيّره أو تشيله في أي وقت.",
+            Ui.t("الفلتر بيتحفظ كأرقام مش بيتحرق في الصورة، فتقدر ترجع تغيّره أو تشيله في أي وقت.", "The filter is stored as numbers, not burned into the image, so you can change or remove it at any time."),
             color = TextDim, fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
         )
@@ -336,9 +345,9 @@ private fun HslPanel(vm: EditorVm) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        SliderRow(vm, "تدرّج اللون", vm.adjust.hslHue[band]) { v -> vm.updateAdjust { it.hslHue[band] = v } }
-        SliderRow(vm, "التشبع", vm.adjust.hslSat[band]) { v -> vm.updateAdjust { it.hslSat[band] = v } }
-        SliderRow(vm, "الإضاءة", vm.adjust.hslLum[band]) { v -> vm.updateAdjust { it.hslLum[band] = v } }
+        SliderRow(vm, Ui.t("تدرّج اللون", "Gradient"), vm.adjust.hslHue[band]) { v -> vm.updateAdjust { it.hslHue[band] = v } }
+        SliderRow(vm, Ui.t("التشبع", "Saturation"), vm.adjust.hslSat[band]) { v -> vm.updateAdjust { it.hslSat[band] = v } }
+        SliderRow(vm, Ui.t("الإضاءة", "Lightness"), vm.adjust.hslLum[band]) { v -> vm.updateAdjust { it.hslLum[band] = v } }
     }
 }
 
@@ -362,12 +371,12 @@ private fun CurvesPanel(vm: EditorVm) {
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { vm.updateAdjust { it.curve.reset() } }) {
-                Text("إعادة ضبط", color = TextDim, fontSize = 12.sp)
+                Text(Ui.t("إعادة ضبط", "Reset"), color = TextDim, fontSize = 12.sp)
             }
         }
         CurveEditor(vm, ch, onChanged = { vm.touchAdjust() })
         Text(
-            "اسحب النقطة لتعديل المنحنى، ودوس في مكان فاضي تضيف نقطة، ودوس على نقطة زيادة تشيلها.",
+            Ui.t("اسحب النقطة لتعديل المنحنى، ودوس في مكان فاضي تضيف نقطة، ودوس على نقطة زيادة تشيلها.", "Drag a point to bend the curve, tap empty space to add a point, tap a point to remove it."),
             color = TextDim, fontSize = 11.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
         )
@@ -448,14 +457,14 @@ private fun CurveEditor(vm: EditorVm, channel: Curve.Channel, onChanged: () -> U
             val x = size.width * i / 255f
             val y = size.height - lut[i] / 255f * size.height
             val cur = Offset(x, y)
-            drawLine(Accent, prev, cur, 2.5f)
+            drawLine(Ui.paletteNow.accent, prev, cur, 2.5f)
             prev = cur
         }
         for (i in 0 until channel.count) {
             val px = channel.xs[i] * size.width
             val py = (1f - channel.ys[i]) * size.height
             drawCircle(Color.White, 7f, Offset(px, py))
-            drawCircle(Accent, 4.5f, Offset(px, py))
+            drawCircle(Ui.paletteNow.accent, 4.5f, Offset(px, py))
         }
     }
 }
@@ -471,7 +480,7 @@ private fun CropPanel(vm: EditorVm, scope: kotlinx.coroutines.CoroutineScope) {
                 Chip(p.label, vm.geo.aspect == p.value) { vm.setAspect(p.value) }
             }
         }
-        SliderRow(vm, "تدوير", vm.geo.rotation / 180f) { v ->
+        SliderRow(vm, Ui.t("تدوير", "Rotate"), vm.geo.rotation / 180f) { v ->
             vm.setRotation((v * 180f).coerceIn(-180f, 180f))
         }
         Row(
@@ -479,13 +488,13 @@ private fun CropPanel(vm: EditorVm, scope: kotlinx.coroutines.CoroutineScope) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Chip("قلب أفقي", vm.geo.flipH) { vm.toggleFlipH() }
-            Chip("قلب رأسي", vm.geo.flipV) { vm.toggleFlipV() }
-            Chip("قص تلقائي للحواف", false) { scope.launch { vm.autoTrimEdges() } }
-            Chip("إعادة ضبط", false) { vm.resetGeometry() }
+            Chip(Ui.t("قلب أفقي", "Flip horizontally"), vm.geo.flipH) { vm.toggleFlipH() }
+            Chip(Ui.t("قلب رأسي", "Flip vertically"), vm.geo.flipV) { vm.toggleFlipV() }
+            Chip(Ui.t("قص تلقائي للحواف", "Auto trim edges"), false) { scope.launch { vm.autoTrimEdges() } }
+            Chip(Ui.t("إعادة ضبط", "Reset"), false) { vm.resetGeometry() }
         }
         Text(
-            "اسحب من جوه المستطيل لتحريك القص، ومن الزوايا لتكبيره أو تصغيره.",
+            Ui.t("اسحب من جوه المستطيل لتحريك القص، ومن الزوايا لتكبيره أو تصغيره.", "Drag inside the rectangle to move the crop, drag a corner to resize it."),
             color = TextDim, fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
@@ -500,11 +509,11 @@ private fun PerspectivePanel(vm: EditorVm) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Chip("إعادة ضبط", vm.geo.quad == null) { vm.resetQuad() }
+            Chip(Ui.t("إعادة ضبط", "Reset"), vm.geo.quad == null) { vm.resetQuad() }
             Spacer(Modifier.weight(1f))
         }
         Text(
-            "اسحب الأربع زوايا على حواف الحاجة المستقيمة (ورقة، شباك، لوحة)، والتطبيق هيعدّل الميل. الصورة هنا بتظهر زي ما هي؛ التصحيح تشوفه في تبويب تاني.",
+            Ui.t("اسحب الأربع زوايا على حواف الحاجة المستقيمة (ورقة، شباك، لوحة)، والتطبيق هيعدّل الميل. الصورة هنا بتظهر زي ما هي؛ التصحيح تشوفه في تبويب تاني.", "Drag the four corners onto the edges of something straight (paper, window, board) and the app corrects the tilt. The photo shows unchanged here; the correction appears in the other tab."),
             color = TextDim, fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
@@ -514,22 +523,22 @@ private fun PerspectivePanel(vm: EditorVm) {
 @Composable
 private fun BlurPanel(vm: EditorVm) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
-        SliderRow(vm, "بلور كامل", vm.adjust.blur, 0f..1f) { v -> vm.updateAdjust { it.blur = v } }
-        SliderRow(vm, "بلور الخلفية", vm.adjust.backgroundBlur, 0f..1f) { v ->
+        SliderRow(vm, Ui.t("بلور كامل", "Full blur"), vm.adjust.blur, 0f..1f) { v -> vm.updateAdjust { it.blur = v } }
+        SliderRow(vm, Ui.t("بلور الخلفية", "Background blur"), vm.adjust.backgroundBlur, 0f..1f) { v ->
             vm.updateAdjust { it.backgroundBlur = v }
         }
-        SliderRow(vm, "حجم الشخص", vm.adjust.maskRx, 0.12f..0.9f) { v ->
+        SliderRow(vm, Ui.t("حجم الشخص", "Subject size"), vm.adjust.maskRx, 0.12f..0.9f) { v ->
             vm.updateAdjust {
                 it.maskRx = v
                 it.maskRy = (v * 1.35f).coerceAtMost(0.95f)
             }
         }
-        SliderRow(vm, "نعومة الحافة", vm.adjust.maskFeather, 0.05f..0.8f) { v ->
+        SliderRow(vm, Ui.t("نعومة الحافة", "Edge softness"), vm.adjust.maskFeather, 0.05f..0.8f) { v ->
             vm.updateAdjust { it.maskFeather = v }
         }
-        SliderRow(vm, "مكان الشخص", vm.adjust.maskCy, 0.1f..0.9f) { v -> vm.updateAdjust { it.maskCy = v } }
+        SliderRow(vm, Ui.t("مكان الشخص", "Subject position"), vm.adjust.maskCy, 0.1f..0.9f) { v -> vm.updateAdjust { it.maskCy = v } }
         Text(
-            "بلور الخلفية بيفضل وسط الصورة حاد وبينعّم اللي حواليه. ظبط الحجم والمكان على اللي عايزه يفضل واضح.",
+            Ui.t("بلور الخلفية بيفضل وسط الصورة حاد وبينعّم اللي حواليه. ظبط الحجم والمكان على اللي عايزه يفضل واضح.", "Background blur keeps the middle of the photo sharp and softens around it. Adjust size and position to what you want to keep clear."),
             color = TextDim, fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
         )
@@ -686,15 +695,15 @@ private fun ExportDialog(vm: EditorVm) {
         if (granted) {
             scope.launch { vm.doExport() }
         } else {
-            vm.message = "من غير صلاحية التخزين مش هقدر أحفظ الصورة"
+            vm.message = Ui.t("من غير صلاحية التخزين مش هقدر أحفظ الصورة", "Without storage permission the photo cannot be saved")
         }
     }
     Dialog(onDismissRequest = { if (!vm.saving) vm.showExport = false }) {
         Surface(color = CardColor, shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.width(310.dp).padding(20.dp)) {
-                Text("تصدير الصورة", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(Ui.t("تصدير الصورة", "Export image"), color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text("المقاس: ${size[0]} × ${size[1]} بكسل", color = TextDim, fontSize = 12.sp)
+                Text(Ui.t("المقاس: ${size[0]} × ${size[1]} بكسل", "Size: ${size[0]} × ${size[1]} px"), color = TextDim, fontSize = 12.sp)
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutFormat.values().forEach { f ->
@@ -703,12 +712,12 @@ private fun ExportDialog(vm: EditorVm) {
                 }
                 if (vm.format != OutFormat.PNG) {
                     Spacer(Modifier.height(8.dp))
-                    SliderRow(vm, "الجودة", vm.quality / 100f, 0.3f..1f) { v -> vm.quality = v * 100f }
+                    SliderRow(vm, Ui.t("الجودة", "Quality"), vm.quality / 100f, 0.3f..1f) { v -> vm.quality = v * 100f }
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { if (!vm.saving) vm.showExport = false }) {
-                        Text("إلغاء", color = TextDim, fontSize = 14.sp)
+                        Text(Ui.t("إلغاء", "Cancel"), color = TextDim, fontSize = 14.sp)
                     }
                     Spacer(Modifier.weight(1f))
                     Surface(
@@ -723,7 +732,7 @@ private fun ExportDialog(vm: EditorVm) {
                         }
                     ) {
                         Text(
-                            "حفظ في المعرض", color = Color.White, fontSize = 14.sp,
+                            Ui.t("حفظ في المعرض", "Save to gallery"), color = Color.White, fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
                         )

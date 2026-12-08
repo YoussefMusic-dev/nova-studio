@@ -40,11 +40,11 @@ import androidx.compose.ui.window.Dialog
 import com.nova.studio.engine.BlendMode
 import kotlinx.coroutines.launch
 
-private val LText = Color(0xFFEDEDF2)
-private val LDim = Color(0xFF9A9AA8)
-private val LAccent = Color(0xFF7C5CFF)
-private val LCard = Color(0xFF1C1C22)
-private val LDanger = Color(0xFFFF6B6B)
+private val LText: Color @Composable get() = Ui.colors.textMain
+private val LDim: Color @Composable get() = Ui.colors.textDim
+private val LAccent: Color @Composable get() = Ui.colors.accent
+private val LCard: Color @Composable get() = Ui.colors.card
+private val LDanger: Color @Composable get() = Ui.colors.danger
 
 /** Layer stack: add, reorder, hide, opacity, size, rotation and blend mode. */
 @Composable
@@ -59,27 +59,27 @@ fun LayersPanel(vm: EditorVm) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { picker.launch("image/*") }) {
-                Text("+ صورة كطبقة", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(Ui.t("+ صورة كطبقة", "+ Image layer"), color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             TextButton(onClick = { vm.createGroup() }) {
-                Text("جموعة", color = LText, fontSize = 13.sp)
+                Text(Ui.t("جموعة", "Group"), color = LText, fontSize = 13.sp)
             }
             TextButton(onClick = { vm.addTextLayer() }) {
-                Text("نص", color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(Ui.t("نص", "Text"), color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             val sel = vm.selectedLayerId
             if (sel > 0) {
                 TextButton(onClick = { vm.duplicateLayer(sel) }) {
-                    Text("نسخ", color = LText, fontSize = 13.sp)
+                    Text(Ui.t("نسخ", "Duplicate"), color = LText, fontSize = 13.sp)
                 }
                 TextButton(onClick = { vm.deleteLayer(sel) }) {
-                    Text("حذف", color = LDanger, fontSize = 13.sp)
+                    Text(Ui.t("حذف", "Delete"), color = LDanger, fontSize = 13.sp)
                 }
             }
         }
         if (vm.layers.isEmpty()) {
             Text(
-                "مفيش طبقات لسه. ضيف صورة تبقى طبقة فوق الصورة الأصلية، وتقدر تغيّر حجمها وشفافيتها ودورانها وطريقة دمجها.",
+                Ui.t("مفيش طبقات لسه. ضيف صورة تبقى طبقة فوق الصورة الأصلية، وتقدر تغيّر حجمها وشفافيتها ودورانها وطريقة دمجها.", "No layers yet. Add an image as a layer above the photo, then change its size, opacity, rotation and blend mode."),
                 color = LDim, fontSize = 12.sp, modifier = Modifier.padding(6.dp)
             )
             return@Column
@@ -134,39 +134,39 @@ fun LayersPanel(vm: EditorVm) {
                     modifier = Modifier.clickable { vm.toggleGroup(g.id) }.padding(4.dp))
                 Slider(value = g.opacity, onValueChange = { vm.setGroupOpacity(g.id, it) },
                     valueRange = 0f..1f, modifier = Modifier.weight(1f))
-                Text("حذف", color = LDanger, fontSize = 11.sp,
+                Text(Ui.t("حذف", "Delete"), color = LDanger, fontSize = 11.sp,
                     modifier = Modifier.clickable { vm.deleteGroup(g.id) }.padding(4.dp))
             }
         }
         val sel = vm.layers.firstOrNull { it.id == vm.selectedLayerId } ?: return@Column
         if (sel.text != null) {
             TextDialogButton(vm, sel)
-            LSlider("حجم النص", sel.fontSize, 0.02f..0.3f) { vm.setLayerFontSize(sel.id, it) }
+            LSlider(Ui.t("حجم النص", "Text size"), sel.fontSize, 0.02f..0.3f) { vm.setLayerFontSize(sel.id, it) }
         }
-        LSlider("شفافية", sel.opacity, 0f..1f) { vm.setLayerOpacity(sel.id, it) }
-        LSlider("حجم", sel.scale, 0.05f..2f) { vm.setLayerScale(sel.id, it) }
-        LSlider("دوران", sel.rot, -180f..180f) { vm.setLayerRot(sel.id, it) }
+        LSlider(Ui.t("شفافية", "Opacity"), sel.opacity, 0f..1f) { vm.setLayerOpacity(sel.id, it) }
+        LSlider(Ui.t("حجم", "Size"), sel.scale, 0.05f..2f) { vm.setLayerScale(sel.id, it) }
+        LSlider(Ui.t("دوران", "Rotation"), sel.rot, -180f..180f) { vm.setLayerRot(sel.id, it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
                 if (!sel.hasMask) vm.addMask(sel.id) else vm.maskPainting = !vm.maskPainting
             }) {
                 Text(
-                    if (vm.maskPainting) "قناع: ارسم" else "قناع",
+                    if (vm.maskPainting) Ui.t("قناع: ارسم", "Mask: draw") else Ui.t("قناع", "Mask"),
                     color = if (vm.maskPainting) LAccent else LText, fontSize = 13.sp
                 )
             }
             if (sel.hasMask) {
                 TextButton(onClick = { vm.maskErase = !vm.maskErase }) {
-                    Text(if (vm.maskErase) "وضع: مسح" else "وضع: رسم", color = LText, fontSize = 12.sp)
+                    Text(if (vm.maskErase) Ui.t("وضع: مسح", "Mode: erase") else Ui.t("وضع: رسم", "Mode: draw"), color = LText, fontSize = 12.sp)
                 }
                 TextButton(onClick = { vm.clearMask(sel.id) }) {
-                    Text("امسح القناع", color = LDim, fontSize = 12.sp)
+                    Text(Ui.t("امسح القناع", "Clear mask"), color = LDim, fontSize = 12.sp)
                 }
             }
         }
         if (vm.maskPainting) {
-            Text("ارسم بإصبعك على الصورة", color = LDim, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-            LSlider("فرشاة", vm.maskBrush, 0.01f..0.4f) { vm.maskBrush = it }
+            Text(Ui.t("ارسم بإصبعك على الصورة", "Draw with your finger on the photo"), color = LDim, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+            LSlider(Ui.t("فرشاة", "Brush"), vm.maskBrush, 0.01f..0.4f) { vm.maskBrush = it }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp)) {
             for (m in BlendMode.values()) {
@@ -208,7 +208,7 @@ private fun LSlider(
 private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }) {
-        Text("تعديل النص", color = LAccent, fontSize = 13.sp)
+        Text(Ui.t("تعديل النص", "Edit text"), color = LAccent, fontSize = 13.sp)
     }
     if (open) {
         var draft by remember(sel.id) { mutableStateOf(sel.text ?: "") }
@@ -218,19 +218,19 @@ private fun TextDialogButton(vm: EditorVm, sel: LayerDef) {
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it; vm.setLayerText(sel.id, it) },
-                        label = { Text("النص", color = LDim) },
+                        label = { Text(Ui.t("النص", "Text"), color = LDim) },
                         textStyle = LocalTextStyle.current.copy(color = LText, textAlign = TextAlign.End),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(Modifier.padding(top = 8.dp)) {
                         TextButton(onClick = { vm.toggleLayerBold(sel.id) }) {
-                            Text(if (sel.bold) "عريض ✓" else "عريض", color = LText, fontSize = 12.sp)
+                            Text(if (sel.bold) Ui.t("عريض ✓", "Bold ✓") else Ui.t("عريض", "Bold"), color = LText, fontSize = 12.sp)
                         }
                         TextButton(onClick = { vm.toggleLayerShadow(sel.id) }) {
-                            Text(if (sel.shadow) "ظل ✓" else "ظل", color = LText, fontSize = 12.sp)
+                            Text(if (sel.shadow) Ui.t("ظل ✓", "Shadow ✓") else Ui.t("ظل", "Shadow"), color = LText, fontSize = 12.sp)
                         }
                         TextButton(onClick = { open = false }) {
-                            Text("تم", color = LAccent, fontSize = 13.sp)
+                            Text(Ui.t("تم", "Done"), color = LAccent, fontSize = 13.sp)
                         }
                     }
                     Row(Modifier.padding(top = 4.dp)) {

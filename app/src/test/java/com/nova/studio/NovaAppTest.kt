@@ -482,4 +482,21 @@ class NovaAppTest {
         }
         assertTrue(true)
     }
+
+    @Test
+    fun languageAndThemeSwitch() {
+        val ctx = RuntimeEnvironment.getApplication()
+        Ui.setLang(ctx, Lang.En)
+        assertEquals("Adjust", Ui.t("تعديل", "Adjust"))
+        assertEquals(Lang.En, Ui.lang)
+        assertEquals("Adjust", Tool.Adjust.label)
+        Ui.setLang(ctx, Lang.Ar)
+        assertEquals("تعديل", Ui.t("تعديل", "Adjust"))
+        assertEquals("تعديل", Tool.Adjust.label)
+        Ui.setDark(ctx, false)
+        assertFalse("light theme should be off-dark", Ui.dark)
+        assertFalse("light palette should say so", Ui.paletteNow.isDark)
+        Ui.setDark(ctx, true)
+        assertTrue(Ui.paletteNow.isDark)
+    }
 }

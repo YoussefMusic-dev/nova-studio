@@ -23,9 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DText = Color(0xFFEDEDF2)
-private val DDim = Color(0xFF9A9AA8)
-private val DAccent = Color(0xFF7C5CFF)
+private val DText: Color @Composable get() = Ui.colors.textMain
+private val DDim: Color @Composable get() = Ui.colors.textDim
+private val DAccent: Color @Composable get() = Ui.colors.accent
 
 /** Brush colour, size, eraser and a clean drawing layer. */
 @Composable
@@ -37,22 +37,22 @@ fun DrawPanel(vm: EditorVm) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.drawErase = false }) {
                 Text(
-                    "فرشاة", color = if (!vm.drawErase) DAccent else DText, fontSize = 13.sp,
+                    Ui.t("فرشاة", "Brush"), color = if (!vm.drawErase) DAccent else DText, fontSize = 13.sp,
                     fontWeight = if (!vm.drawErase) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
             TextButton(onClick = { vm.drawErase = true }) {
                 Text(
-                    "ممحاة", color = if (vm.drawErase) DAccent else DText, fontSize = 13.sp,
+                    Ui.t("ممحاة", "Eraser"), color = if (vm.drawErase) DAccent else DText, fontSize = 13.sp,
                     fontWeight = if (vm.drawErase) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
             TextButton(onClick = { vm.clearDrawLayer() }) {
-                Text("امسح الرسم", color = DDim, fontSize = 12.sp)
+                Text(Ui.t("امسح الرسم", "Clear drawing"), color = DDim, fontSize = 12.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text("الحجم", color = DDim, fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
+            Text(Ui.t("الحجم", "Size"), color = DDim, fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
             Slider(
                 value = vm.drawSize, onValueChange = { vm.drawSize = it },
                 valueRange = 0.002f..0.15f, modifier = Modifier.weight(1f)
@@ -70,6 +70,6 @@ fun DrawPanel(vm: EditorVm) {
                 ) { Box(Modifier) }
             }
         }
-        Text("ارسم بإصبعك على الصورة", color = DDim, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+        Text(Ui.t("ارسم بإصبعك على الصورة", "Draw with your finger on the photo"), color = DDim, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -63,9 +64,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MaterialTheme(colorScheme = darkColorScheme()) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
+            remember { Ui.load(applicationContext); Unit }
+            val rtl = Ui.lang == Lang.Ar
+            val dark = Ui.dark
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            ) {
+                MaterialTheme(
+                    colorScheme = if (dark) darkColorScheme() else lightColorScheme()
+                ) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = Ui.colors.bg) {
                         NovaRoot()
                     }
                 }
@@ -112,7 +120,7 @@ fun NovaRoot() {
                         }
                     }
                 } catch (t: Throwable) {
-                    error = "تصدير المشروع فشل: " + (t.message ?: t.javaClass.simpleName)
+                    error = Ui.t("تصدير المشروع فشل: ", "Exporting the project failed: ") + (t.message ?: t.javaClass.simpleName)
                 }
             }
         }
@@ -134,10 +142,10 @@ fun NovaRoot() {
                     }
                     editor = EditorVm(
                         context.applicationContext, built.first, previewOf(built.first),
-                        null, null, "كولاج", GeoState(), null, built.second, built.third
+                        null, null, Ui.t("كولاج", "Collage"), GeoState(), null, built.second, built.third
                     )
                 } catch (t: Throwable) {
-                    error = "الكولاج فشل: " + (t.message ?: t.javaClass.simpleName)
+                    error = Ui.t("الكولاج فشل: ", "The collage failed: ") + (t.message ?: t.javaClass.simpleName)
                 } finally {
                     loading = false
                 }
@@ -157,7 +165,7 @@ fun NovaRoot() {
                     }
                     projects = withContext(Dispatchers.IO) { ProjectStore.list(context) }
                 } catch (t: Throwable) {
-                    error = "استيراد المشروع فشل: " + (t.message ?: t.javaClass.simpleName)
+                    error = Ui.t("استيراد المشروع فشل: ", "Importing the project failed: ") + (t.message ?: t.javaClass.simpleName)
                 } finally {
                     loading = false
                 }
@@ -181,7 +189,7 @@ fun NovaRoot() {
                     }
                     editor = EditorVm(context.applicationContext, pair.first, pair.second, uri)
                 } catch (t: Throwable) {
-                    error = "مش قادر أفتح الصورة: " + (t.message ?: t.javaClass.simpleName)
+                    error = Ui.t("مش قادر أفتح الصورة: ", "Cannot open the photo: ") + (t.message ?: t.javaClass.simpleName)
                 } finally {
                     loading = false
                 }
@@ -222,7 +230,7 @@ fun NovaRoot() {
                             loaded.first.effectAmount
                         )
                     } catch (t: Throwable) {
-                        error = "مش قادر أفتح المشروع: " + (t.message ?: t.javaClass.simpleName)
+                        error = Ui.t("مش قادر أفتح المشروع: ", "Cannot open the project: ") + (t.message ?: t.javaClass.simpleName)
                     } finally {
                         loading = false
                     }
@@ -243,6 +251,8 @@ fun NovaRoot() {
                 )
             },
             onImport = { importDoc.launch("*/*") },
+            onToggleTheme = { Ui.setDark(context, !Ui.dark) },
+            onToggleLang = { Ui.setLang(context, if (Ui.lang == Lang.Ar) Lang.En else Lang.Ar) },
             onCollage = { collagePicker.launch("image/*") },
             onExport = { info -> pendingExport = info.id; createDoc.launch(info.name + ".nova") },
             onDelete = { info ->
@@ -263,6 +273,8 @@ private fun HomeScreen(
     onCanvas: (CanvasPreset) -> Unit,
     onPick: () -> Unit,
     onImport: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onToggleLang: () -> Unit,
     onCollage: () -> Unit,
     onExport: (ProjectInfo) -> Unit,
     loading: Boolean,
@@ -275,11 +287,32 @@ private fun HomeScreen(
         Modifier.fillMaxSize().background(Bg).padding(horizontal = 22.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(18.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(color = CardColor, shape = RoundedCornerShape(50), modifier = Modifier.clickable { onToggleLang() }) {
+                Text(
+                    if (Ui.lang == Lang.Ar) "EN" else "ع",
+                    color = TextMain, fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(color = CardColor, shape = RoundedCornerShape(50), modifier = Modifier.clickable { onToggleTheme() }) {
+                Text(
+                    if (Ui.dark) "☀" else "🌙",
+                    color = TextMain, fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         Text("NOVA Studio", color = TextMain, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "استوديو صور وتصميم، شغّال أوفلاين بالكامل",
+            Ui.t("استوديو صور وتصميم، شغّال أوفلاين بالكامل", "A photo and design studio, fully offline"),
             color = TextDim, fontSize = 14.sp, textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(22.dp))
@@ -289,7 +322,7 @@ private fun HomeScreen(
             modifier = Modifier.clickable(enabled = !loading) { onPick() }
         ) {
             Text(
-                "افتح صورة من المعرض",
+                Ui.t("افتح صورة من المعرض", "Open a photo from the gallery"),
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 26.dp, vertical = 15.dp)
             )
@@ -300,17 +333,17 @@ private fun HomeScreen(
             modifier = Modifier.clickable(enabled = !loading) { onCollage() }
         ) {
             Text(
-                "كولاج من صور", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                Ui.t("كولاج من صور", "Collage from photos"), color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
             )
         }
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = { onImport() }) {
-            Text("استيراد مشروع (.nova)", color = TextDim, fontSize = 12.sp)
+            Text(Ui.t("استيراد مشروع (.nova)", "Import a project (.nova)"), color = TextDim, fontSize = 12.sp)
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            "قوالب", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            Ui.t("قوالب", "Templates"), color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
         )
         Spacer(Modifier.height(8.dp))
@@ -324,7 +357,7 @@ private fun HomeScreen(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "لوحة فاضية", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            Ui.t("لوحة فاضية", "Blank canvas"), color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
         )
         Spacer(Modifier.height(8.dp))
@@ -355,7 +388,7 @@ private fun HomeScreen(
         if (projects.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Text(
-                "مشاريعي", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                Ui.t("مشاريعي", "My projects"), color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
             )
             Spacer(Modifier.height(8.dp))
@@ -370,7 +403,7 @@ private fun HomeScreen(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "النسخة الأولى: فتح صورة، قص وتدوير، منظور، سطوع وتباين وتشبع وحرارة و HSL ومنحنيات، حدة ووضوح وبلور، فلاتر، تراجع، حفظ مشروع، وتصدير PNG أو JPG أو WEBP بمقاس الأصل.",
+            Ui.t("النسخة الأولى: فتح صورة، قص وتدوير، منظور، سطوع وتباين وتشبع وحرارة و HSL ومنحنيات، حدة ووضوح وبلور، فلاتر، تراجع، حفظ مشروع، وتصدير PNG أو JPG أو WEBP بمقاس الأصل.", "Photo editing, layers, text, templates, collage and drawing, all offline. Export PNG, JPG or WEBP at the source resolution."),
             color = TextDim, fontSize = 11.sp, textAlign = TextAlign.Center
         )
     }
@@ -442,11 +475,11 @@ private fun ProjectRow(
                 )
             }
             Text(
-                "تصدير", color = TextDim, fontSize = 12.sp,
+                Ui.t("تصدير", "Export"), color = TextDim, fontSize = 12.sp,
                 modifier = Modifier.clickable { onExport(info) }.padding(8.dp)
             )
             Text(
-                "حذف", color = Color(0xFFFF8A8A), fontSize = 12.sp,
+                Ui.t("حذف", "Delete"), color = Color(0xFFFF8A8A), fontSize = 12.sp,
                 modifier = Modifier.clickable { onDelete(info) }.padding(8.dp)
             )
         }
