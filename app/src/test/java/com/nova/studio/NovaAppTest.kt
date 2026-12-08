@@ -864,4 +864,46 @@ class NovaAppTest {
         assertEquals(0.5f, Snap.value(0.53f, 0.05f), 0.0001f)
         assertEquals(0.53f, Snap.value(0.53f), 0.0001f)
     }
+
+    @Test
+    fun transformMathsClampAndWrap() {
+        assertEquals(1.5f, Transform.scaled(1f, 1.5f), 0.0001f)
+        assertEquals(Transform.MAX_SCALE, Transform.scaled(2.5f, 2f), 0.0001f)
+        assertEquals(Transform.MIN_SCALE, Transform.scaled(0.1f, 0.1f), 0.0001f)
+        assertEquals(20f, Transform.rotated(0f, 20f), 0.0001f)
+        assertEquals(-170f, Transform.rotated(0f, 190f), 0.0001f)
+        assertEquals(170f, Transform.rotated(0f, -190f), 0.0001f)
+        val moved = Transform.move(0.5f, 0.5f, 0.1f, -0.05f, false)
+        assertEquals(0.6f, moved[0], 0.0001f)
+        assertEquals(0.45f, moved[1], 0.0001f)
+        // clamped inside the document
+        val edge = Transform.move(0.98f, 0.02f, 0.2f, -0.2f, false)
+        assertEquals(1f, edge[0], 0.0001f)
+        assertEquals(0f, edge[1], 0.0001f)
+        // snapping pulls a small move back onto the centre guide
+        val snapped = Transform.move(0.5f, 0.5f, 0.015f, 0.012f, true)
+        assertEquals(0.5f, snapped[0], 0.0001f)
+        assertEquals(0.5f, snapped[1], 0.0001f)
+    }
+
+    @Test
+    fun canvasGesturesMoveScaleAndRotateTheSelectedLayer() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = sample()
+        val vm = EditorVm(ctx, src, src)
+        vm.addTextLayer("نص")
+        val id = vm.selectedLayerId!!
+        val before = vm.layers.first { it.id == id }
+        vm.transformSelected(0.1f, -0.05f, 1.5f, 20f)
+        val after = vm.layers.first { it.id == id }
+        assertEquals(before.cx + 0.1f, after.cx, 0.001f)
+        assertEquals(before.cy - 0.05f, after.cy, 0.001f)
+        assertEquals(before.scale * 1.5f, after.scale, 0.001f)
+        assertEquals(before.rot + 20f, after.rot, 0.001f)
+        // a tiny nudge with snapping on lands exactly on the centre
+        vm.setLayerCenter(id, 0.5f, 0.5f)
+        vm.snapEnabled = true
+        vm.transformSelected(0.015f, 0f, 1f, 0f)
+        assertEquals(0.5f, vm.layers.first { it.id == id }.cx, 0.001f)
+    }
 }

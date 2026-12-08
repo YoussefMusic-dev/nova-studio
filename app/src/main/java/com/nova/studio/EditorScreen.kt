@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,6 +160,22 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
 }
 
 @Composable
+private fun LayerGestureOverlay(vm: EditorVm, imgW: Int, imgH: Int, boxW: Float, boxH: Float) {
+    // The preview is drawn with ContentScale.Fit, so a screen delta becomes a
+    // document fraction by dividing by the fitted image size.
+    val scale = if (imgW <= 0 || imgH <= 0) 0f else minOf(boxW / imgW, boxH / imgH)
+    val dw = (imgW * scale).coerceAtLeast(1f)
+    val dh = (imgH * scale).coerceAtLeast(1f)
+    Box(
+        Modifier.fillMaxSize().pointerInput(imgW, imgH, boxW, boxH) {
+            detectTransformGestures { _, pan, zoom, rotation ->
+                vm.transformSelected(pan.x / dw, pan.y / dh, zoom, rotation)
+            }
+        }
+    )
+}
+
+@Composable
 private fun CanvasBox(vm: EditorVm, modifier: Modifier) {
 BoxWithConstraints(modifier.background(Color(0xFF0A0A0D))) {
             val boxW = constraints.maxWidth
@@ -208,6 +225,9 @@ BoxWithConstraints(modifier.background(Color(0xFF0A0A0D))) {
                         )
                     }
                 }
+            }
+            if (bmp != null && vm.tool == Tool.Layers && vm.selectedLayerId != null) {
+                LayerGestureOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
             }
             if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)
             if (bmp != null && mode == PreviewMode.Perspective) PerspectiveOverlay(vm, bmp.width, bmp.height)

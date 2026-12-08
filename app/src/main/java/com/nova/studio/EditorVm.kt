@@ -285,6 +285,21 @@ class EditorVm(
         updateLayer(id) { it.copy(rot = v) }
     }
 
+    /** One canvas gesture step on the selected layer: move, pinch and twist together. */
+    fun transformSelected(dxDoc: Float, dyDoc: Float, zoom: Float, twist: Float) {
+        val id = selectedLayerId ?: return
+        if (locked(id)) return
+        val d = layers.firstOrNull { it.id == id } ?: return
+        val p = Transform.move(d.cx, d.cy, dxDoc, dyDoc, snapEnabled)
+        updateLayer(id) {
+            it.copy(
+                cx = p[0], cy = p[1],
+                scale = Transform.scaled(it.scale, zoom),
+                rot = Transform.rotated(it.rot, twist)
+            )
+        }
+    }
+
     /** Whether layer positions snap to the guides. */
     var snapEnabled by mutableStateOf(true)
 
