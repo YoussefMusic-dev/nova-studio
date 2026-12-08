@@ -1,0 +1,29 @@
+Bundled fonts
+=============
+Every font in this folder comes from the Google Fonts repository
+(https://github.com/google/fonts) and is licensed under the SIL Open Font
+License 1.1 (see OFL.txt in this folder for the license text).
+
+Arabic families:
+  Amiri (Regular, Bold)            ofl/amiri
+  Cairo                            ofl/cairo
+  Tajawal                          ofl/tajawal
+  Almarai                          ofl/almarai
+  Lateef                           ofl/lateef
+  Changa                           ofl/changa
+  Markazi Text                     ofl/markazitext
+  Reem Kufi                        ofl/reemkufi
+  Noto Naskh Arabic                ofl/notonaskharabic
+  El Messiri                       ofl/elmessiri
+  Readex Pro                       ofl/readexpro
+  Alexandria                       ofl/alexandria
+  Harmattan                        ofl/harmattan
+  Mada                             ofl/mada
+  Scheherazade New                 ofl/scheherazadenew
+
+Latin families:
+  Inter, Montserrat, Playfair Display, Oswald, Roboto, Nunito, Poppins,
+  Lato, Bebas Neue                 ofl/<family>
+
+The files are the unmodified upstream builds; some are variable fonts, which
+Android renders at their default instance.

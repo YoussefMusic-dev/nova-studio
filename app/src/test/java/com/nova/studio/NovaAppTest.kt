@@ -2,6 +2,7 @@ package com.nova.studio
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Looper
 import com.nova.studio.engine.Adjust
 import com.nova.studio.engine.BlendMode
@@ -716,5 +717,19 @@ class NovaAppTest {
         assertTrue("tablet is wide", EditorLayout.isWide(EditorLayout.WIDE_MIN_DP))
         assertTrue(EditorLayout.isWide(1280))
         assertTrue("side panel fits a tablet", EditorLayout.SIDE_PANEL_DP in 260..420)
+    }
+
+    @Test
+    fun everyBundledFontLoads() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val bundled = Fonts.bundled.filter { it.asset != null }
+        assertTrue("bundled font count " + bundled.size, bundled.size >= 20)
+        bundled.forEach { e ->
+            assertNotNull("font " + e.id, Typeface.createFromAsset(ctx.assets, e.asset!!))
+        }
+        assertEquals("ids unique", bundled.size, bundled.map { it.id }.distinct().size)
+        // a few must be Arabic families, not only Latin
+        assertTrue(Fonts.bundled.any { it.id == "naskh" })
+        assertTrue(Fonts.bundled.any { it.id == "amiri" })
     }
 }

@@ -5,8 +5,9 @@ import android.graphics.Typeface
 import java.io.File
 
 /**
- * Text fonts: a few bundled Arabic families (SIL Open Font License, see
- * assets/fonts/OFL.txt) plus anything the user imports from their own files.
+ * Text fonts: sixteen bundled Arabic families and nine Latin ones (all SIL Open
+ * Font License, see assets/fonts/OFL.txt and NOTICE.txt) plus anything the user
+ * imports from their own files.
  * Imported fonts are copied into the app's private storage, so they keep working
  * after a restart and never need the network.
  */
@@ -16,9 +17,31 @@ object Fonts {
 
     val bundled = listOf(
         Entry("", "النظام", "System", null),
-        Entry("amiri", "أميري", "Amiri", "fonts/Amiri-Regular.ttf"),
+        Entry("amiri", "أميري", "Amiri", "fonts/Amiri.ttf"),
         Entry("amiri-bold", "أميري عريض", "Amiri Bold", "fonts/Amiri-Bold.ttf"),
-        Entry("cairo", "القاهرة", "Cairo", "fonts/Cairo.ttf")
+        Entry("cairo", "القاهرة", "Cairo", "fonts/Cairo.ttf"),
+        Entry("tajawal", "تجوال", "Tajawal", "fonts/Tajawal.ttf"),
+        Entry("almarai", "المراعي", "Almarai", "fonts/Almarai.ttf"),
+        Entry("lateef", "لطيف", "Lateef", "fonts/Lateef.ttf"),
+        Entry("changa", "تشانغا", "Changa", "fonts/Changa.ttf"),
+        Entry("markazi", "مركزي", "Markazi Text", "fonts/MarkaziText.ttf"),
+        Entry("reemkufi", "ريم كوفي", "Reem Kufi", "fonts/ReemKufi.ttf"),
+        Entry("naskh", "نسخ", "Noto Naskh Arabic", "fonts/NotoNaskhArabic.ttf"),
+        Entry("elmessiri", "المسيري", "El Messiri", "fonts/ElMessiri.ttf"),
+        Entry("readex", "ريدكس", "Readex Pro", "fonts/ReadexPro.ttf"),
+        Entry("alexandria", "إسكندرية", "Alexandria", "fonts/Alexandria.ttf"),
+        Entry("harmattan", "هارمتان", "Harmattan", "fonts/Harmattan.ttf"),
+        Entry("mada", "مدى", "Mada", "fonts/Mada.ttf"),
+        Entry("scheherazade", "شهرزاد", "Scheherazade New", "fonts/ScheherazadeNew.ttf"),
+        Entry("inter", "إنتر", "Inter", "fonts/Inter.ttf"),
+        Entry("montserrat", "مونتسيرات", "Montserrat", "fonts/Montserrat.ttf"),
+        Entry("playfair", "بلاي فير", "Playfair Display", "fonts/PlayfairDisplay.ttf"),
+        Entry("oswald", "أوزفالد", "Oswald", "fonts/Oswald.ttf"),
+        Entry("roboto", "روبوتو", "Roboto", "fonts/Roboto.ttf"),
+        Entry("nunito", "نونيتو", "Nunito", "fonts/Nunito.ttf"),
+        Entry("poppins", "بوبينز", "Poppins", "fonts/Poppins.ttf"),
+        Entry("lato", "لاتو", "Lato", "fonts/Lato.ttf"),
+        Entry("bebas", "بيباس", "Bebas Neue", "fonts/BebasNeue.ttf")
     )
 
     private val cache = HashMap<String, Typeface>()
