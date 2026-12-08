@@ -499,6 +499,9 @@ class EditorVm(
     var drawColor by mutableStateOf(0xFFFFFFFF.toInt())
     var drawSize by mutableStateOf(0.02f)
     var drawErase by mutableStateOf(false)
+
+    /** While true, a tap on the canvas picks the colour under the finger. */
+    var eyedropper by mutableStateOf(false)
     var brush by mutableStateOf(Brush.Paint)
     /** Where the clone stamp copies from, in document fractions. */
     var cloneFrom by mutableStateOf<FloatArray?>(null)
@@ -781,6 +784,15 @@ class EditorVm(
         } finally {
             busyLabel = null
         }
+    }
+
+    /** Eyedropper: reads the colour under a document-space point into the brush colour. */
+    fun pickColor(fx: Float, fy: Float) {
+        val bmp = preview ?: return
+        drawColor = Picker.opaque(Picker.colorAt(bmp, fx, fy))
+        eyedropper = false
+        drawErase = false
+        message = Ui.t("اتاخد اللون", "Colour picked")
     }
 
     /** Gray-world white balance measured on the current photo. */

@@ -34,7 +34,11 @@ fun DrawOverlay(vm: EditorVm, imgW: Int, imgH: Int, boxW: Float, boxH: Float) {
             .pointerInput(imgW, imgH, boxW, boxH) {
                 detectTapGestures(onTap = { pos ->
                     val d = toDoc(pos)
-                    if (d != null && vm.pickingCloneSource) vm.setCloneSource(d.x, d.y)
+                    when {
+                        d == null -> Unit
+                        vm.eyedropper -> vm.pickColor(d.x, d.y)
+                        vm.pickingCloneSource -> vm.setCloneSource(d.x, d.y)
+                    }
                 })
             }
             .pointerInput(imgW, imgH, boxW, boxH) {

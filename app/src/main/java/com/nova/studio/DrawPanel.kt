@@ -48,6 +48,13 @@ fun DrawPanel(vm: EditorVm) {
                     fontWeight = if (vm.drawErase) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
+            TextButton(onClick = { vm.eyedropper = !vm.eyedropper }) {
+                Text(
+                    if (vm.eyedropper) Ui.t("قطارة ✓", "Eyedropper ✓") else Ui.t("قطارة", "Eyedropper"),
+                    color = if (vm.eyedropper) DAccent else DText, fontSize = 13.sp,
+                    fontWeight = if (vm.eyedropper) FontWeight.SemiBold else FontWeight.Normal
+                )
+            }
             TextButton(onClick = { vm.clearDrawLayer() }) {
                 Text(Ui.t("امسح الرسم", "Clear drawing"), color = DDim, fontSize = 12.sp)
             }

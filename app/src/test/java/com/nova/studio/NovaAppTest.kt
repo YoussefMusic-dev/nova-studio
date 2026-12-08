@@ -827,4 +827,24 @@ class NovaAppTest {
             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun eyedropperSamplesTheRightPixel() {
+        val bmp = Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(Color.RED)
+        val p = android.graphics.Paint()
+        p.color = Color.BLUE
+        c.drawRect(50f, 0f, 100f, 50f, p)
+        assertEquals(Color.RED, Picker.colorAt(bmp, 0.1f, 0.5f))
+        assertEquals(Color.BLUE, Picker.colorAt(bmp, 0.9f, 0.5f))
+        // out of range fractions clamp instead of crashing
+        assertEquals(Color.RED, Picker.colorAt(bmp, -0.4f, 0.5f))
+        assertEquals(Color.BLUE, Picker.colorAt(bmp, 1.7f, 0.5f))
+        // a semi-transparent sample becomes a paintable opaque colour
+        val half = (0x80FF0000).toInt()
+        val opaque = Picker.opaque(half)
+        assertEquals(255, Color.alpha(opaque))
+        assertEquals(255, Color.red(opaque))
+    }
 }
