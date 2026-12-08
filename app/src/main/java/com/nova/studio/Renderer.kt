@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.nova.studio.engine.Adjust
 import com.nova.studio.engine.ColorPipeline
 import com.nova.studio.engine.Compositor
+import com.nova.studio.engine.Effects
 import com.nova.studio.engine.Geo
 import com.nova.studio.engine.ImgBuffer
 import kotlin.math.max
@@ -58,7 +59,9 @@ object Renderer {
         adjust: Adjust,
         boxW: Int,
         boxH: Int,
-        mode: PreviewMode
+        mode: PreviewMode,
+        effectId: Int = 0,
+        effectAmount: Float = 1f
     ): Bitmap {
         val rotation = if (mode == PreviewMode.Perspective) 0f else geo.rotation
         val flipH = mode != PreviewMode.Perspective && geo.flipH
@@ -73,6 +76,7 @@ object Renderer {
         val outH = max(1, (cropH * scale).roundToInt())
         val buf = Geo.render(toBuffer(src), rotation, flipH, flipV, crop, quad, outW, outH)
         ColorPipeline.apply(buf, adjust)
+        Effects.apply(buf, effectId, effectAmount)
         return toBitmap(buf)
     }
 
@@ -106,11 +110,12 @@ object Renderer {
     }
 
     /** Full resolution render, used for export. */
-    fun renderFull(src: Bitmap, geo: GeoState, adjust: Adjust): Bitmap {
+    fun renderFull(src: Bitmap, geo: GeoState, adjust: Adjust, effectId: Int = 0, effectAmount: Float = 1f): Bitmap {
         val size = outputSize(src.width, src.height, geo)
         val quad = quadPixels(geo.quad, src.width, src.height)
         val buf = Geo.render(toBuffer(src), geo.rotation, geo.flipH, geo.flipV, geo.crop, quad, size[0], size[1])
         ColorPipeline.apply(buf, adjust)
+        Effects.apply(buf, effectId, effectAmount)
         return toBitmap(buf)
     }
 }

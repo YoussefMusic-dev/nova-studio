@@ -20,7 +20,8 @@ enum class Tool(val label: String) {
     Perspective("منظور"),
     Blur("بلور"),
     Layers("طبقات"),
-    Draw("رسم")
+    Draw("رسم"),
+    Effects("مؤثرات")
 }
 
 /** One point in the edit history: geometry plus colour parameters, deep copied. */
@@ -38,7 +39,9 @@ class EditorVm(
     initialLayers: List<LayerDef> = emptyList(),
     initialLayerBitmaps: Map<Int, Bitmap> = emptyMap(),
     initialLayerMasks: Map<Int, IntArray> = emptyMap(),
-    initialGroups: List<LayerGroup> = emptyList()
+    initialGroups: List<LayerGroup> = emptyList(),
+    initialEffectId: Int = 0,
+    initialEffectAmount: Float = 1f
 ) {
 
     var projectId by mutableStateOf(initialProjectId)
@@ -62,6 +65,8 @@ class EditorVm(
     var format by mutableStateOf(OutFormat.JPG)
     var quality by mutableStateOf(95f)
     var hslBand by mutableStateOf(0)
+    var effectId by mutableStateOf(initialEffectId)
+    var effectAmount by mutableStateOf(initialEffectAmount)
 
     init {
         geo = initialGeo
@@ -558,7 +563,7 @@ class EditorVm(
                 ProjectStore.save(
                     appContext, projectId, projectName, sourceUri, geo, adjust,
                     source.width, source.height, layers, layerBitmaps, layerMasks, groups,
-                    source
+                    source, effectId, effectAmount
                 )
             }
             projectId = id
@@ -575,7 +580,9 @@ class EditorVm(
         if (saving) return
         saving = true
         try {
-            var bmp = withContext(Dispatchers.Default) { Renderer.renderFull(source, geo, adjust) }
+            var bmp = withContext(Dispatchers.Default) {
+                Renderer.renderFull(source, geo, adjust, effectId, effectAmount)
+            }
             bmp = withContext(Dispatchers.Default) { compositeLayers(bmp) }
             withContext(Dispatchers.IO) { ImageIo.save(appContext, bmp, format, quality.toInt()) }
             bmp.recycle()

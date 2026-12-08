@@ -27,7 +27,9 @@ class LoadedProject(
     val layers: List<LayerDef> = emptyList(),
     val layerBitmaps: Map<Int, Bitmap> = emptyMap(),
     val layerMasks: Map<Int, IntArray> = emptyMap(),
-    val groups: List<LayerGroup> = emptyList()
+    val groups: List<LayerGroup> = emptyList(),
+    val effectId: Int = 0,
+    val effectAmount: Float = 1f
 )
 
 /**
@@ -81,7 +83,9 @@ object ProjectStore {
         layerBitmaps: Map<Int, Bitmap> = emptyMap(),
         layerMasks: Map<Int, IntArray> = emptyMap(),
         groups: List<LayerGroup> = emptyList(),
-        srcBitmap: Bitmap? = null
+        srcBitmap: Bitmap? = null,
+        effectId: Int = 0,
+        effectAmount: Float = 1f
     ): String {
         val targetId = id ?: ("p" + System.currentTimeMillis())
         val dir = folder(ctx, targetId)
@@ -145,6 +149,8 @@ object ProjectStore {
         }
         val json = ProjectCodec.toJson(name, geo, adjust, width, height)
         json.put("groups", ProjectCodec.groupsJson(groups))
+        json.put("effectId", effectId)
+        json.put("effectAmount", effectAmount.toDouble())
         json.put(
             "layers",
             ProjectCodec.layersJson(
@@ -202,7 +208,9 @@ object ProjectStore {
             bmp, ProjectCodec.geoFrom(o), ProjectCodec.adjustFrom(o),
             o.optString("name", "مشروع"),
             layers.filter { it.text != null || maps.containsKey(it.id) }, maps, masks,
-            ProjectCodec.groupsFrom(o)
+            ProjectCodec.groupsFrom(o),
+            o.optInt("effectId", 0),
+            o.optDouble("effectAmount", 1.0).toFloat()
         )
     }
 

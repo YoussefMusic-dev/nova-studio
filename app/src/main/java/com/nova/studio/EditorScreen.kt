@@ -115,12 +115,15 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 val quadKey: FloatArray? = if (mode == PreviewMode.Normal) vm.geo.quad else null
                 LaunchedEffect(
                     vm.geo.rotation, vm.geo.flipH, vm.geo.flipV, cropKey, quadKey,
-                    vm.adjust, boxW, boxH, mode, vm.layerKey
+                    vm.adjust, boxW, boxH, mode, vm.layerKey, vm.effectId, vm.effectAmount
                 ) {
                     if (boxW <= 0 || boxH <= 0) return@LaunchedEffect
                     delay(50)
                     val bmp = withContext(Dispatchers.Default) {
-                        val base = Renderer.renderPreview(vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode)
+                        val base = Renderer.renderPreview(
+                            vm.previewSrc, vm.geo, vm.adjust, boxW, boxH, mode,
+                            vm.effectId, vm.effectAmount
+                        )
                         vm.compositeLayers(base)
                     }
                     vm.preview = bmp
@@ -175,6 +178,7 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                     Tool.Blur -> BlurPanel(vm)
                     Tool.Layers -> LayersPanel(vm)
                     Tool.Draw -> DrawPanel(vm)
+                    Tool.Effects -> EffectsPanel(vm)
                 }
             }
         }

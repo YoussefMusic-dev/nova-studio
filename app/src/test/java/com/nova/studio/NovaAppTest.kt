@@ -421,4 +421,27 @@ class NovaAppTest {
             assertTrue("layer " + i + " fits the cell height", hFrac <= cells[i][3] + 1e-3f)
         }
     }
+
+    @Test
+    fun effectsChangePixelsAndIdentityLeavesThem() {
+        fun source(): Bitmap {
+            val b = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+            for (y in 0 until 32) for (x in 0 until 32) {
+                b.setPixel(x, y, Color.rgb(x * 8, y * 8, 120))
+            }
+            return b
+        }
+        val plain = Renderer.renderFull(source(), GeoState(), Adjust())
+        val none = Renderer.renderFull(source(), GeoState(), Adjust(), 0, 1f)
+        assertEquals("effect 0 is identity", plain.getPixel(10, 10), none.getPixel(10, 10))
+        val ids = listOf(1, 2, 3, 4, 5)
+        for (id in ids) {
+            val out = Renderer.renderFull(source(), GeoState(), Adjust(), id, 1f)
+            var diff = 0
+            for (y in 0 until 32) for (x in 0 until 32) {
+                if (out.getPixel(x, y) != plain.getPixel(x, y)) diff++
+            }
+            assertTrue("effect " + id + " should change pixels, changed " + diff, diff > 50)
+        }
+    }
 }
