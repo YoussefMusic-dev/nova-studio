@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 1
-        versionName = "1.0-stage1"
+        versionName = "1.0"
     }
 
     buildTypes {
@@ -21,6 +21,9 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Signed with the local debug key so the APK installs without a
+            // release keystore. Not for a store upload, fine for sideloading.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
