@@ -110,8 +110,17 @@ object Renderer {
     }
 
     /** Full resolution render, used for export. */
-    fun renderFull(src: Bitmap, geo: GeoState, adjust: Adjust, effectId: Int = 0, effectAmount: Float = 1f): Bitmap {
-        val size = outputSize(src.width, src.height, geo)
+    fun renderFull(
+        src: Bitmap,
+        geo: GeoState,
+        adjust: Adjust,
+        effectId: Int = 0,
+        effectAmount: Float = 1f,
+        outW: Int = 0,
+        outH: Int = 0
+    ): Bitmap {
+        val natural = outputSize(src.width, src.height, geo)
+        val size = if (outW > 0 && outH > 0) intArrayOf(outW, outH) else natural
         val quad = quadPixels(geo.quad, src.width, src.height)
         val buf = Geo.render(toBuffer(src), geo.rotation, geo.flipH, geo.flipV, geo.crop, quad, size[0], size[1])
         ColorPipeline.apply(buf, adjust)

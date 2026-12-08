@@ -70,6 +70,9 @@ class EditorVm(
     var hslBand by mutableStateOf(0)
     var effectId by mutableStateOf(initialEffectId)
     var effectAmount by mutableStateOf(initialEffectAmount)
+    /** Custom export size in pixels; 0 means the document's own size. */
+    var exportW by mutableStateOf(0)
+    var exportH by mutableStateOf(0)
 
     init {
         geo = initialGeo
@@ -598,7 +601,7 @@ class EditorVm(
         saving = true
         try {
             var bmp = withContext(Dispatchers.Default) {
-                Renderer.renderFull(source, geo, adjust, effectId, effectAmount)
+                Renderer.renderFull(source, geo, adjust, effectId, effectAmount, exportW, exportH)
             }
             bmp = withContext(Dispatchers.Default) { compositeLayers(bmp) }
             withContext(Dispatchers.IO) { ImageIo.save(appContext, bmp, format, quality.toInt()) }

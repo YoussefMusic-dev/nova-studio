@@ -529,4 +529,16 @@ class NovaAppTest {
             plain.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+
+    @Test
+    fun customExportSizeIsHonoured() {
+        val src = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888)
+        src.eraseColor(Color.rgb(120, 60, 30))
+        val out = Renderer.renderFull(src, GeoState(), Adjust(), 0, 1f, 640, 480)
+        assertEquals("custom width", 640, out.width)
+        assertEquals("custom height", 480, out.height)
+        val natural = Renderer.renderFull(src, GeoState(), Adjust())
+        assertEquals("without a custom size it stays at the document size", 200, natural.width)
+        assertEquals(100, natural.height)
+    }
 }

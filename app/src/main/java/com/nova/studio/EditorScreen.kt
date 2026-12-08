@@ -27,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -704,7 +706,35 @@ private fun ExportDialog(vm: EditorVm) {
                 Text(Ui.t("تصدير الصورة", "Export image"), color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(Ui.t("المقاس: ${size[0]} × ${size[1]} بكسل", "Size: ${size[0]} × ${size[1]} px"), color = TextDim, fontSize = 12.sp)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = if (vm.exportW > 0) vm.exportW.toString() else size[0].toString(),
+                        onValueChange = { txt ->
+                            val v = txt.filter { it.isDigit() }.toIntOrNull()
+                            vm.exportW = if (v == null) 0 else v.coerceIn(0, 8192)
+                        },
+                        label = { Text(Ui.t("العرض", "Width"), color = TextDim, fontSize = 11.sp) },
+                        textStyle = LocalTextStyle.current.copy(color = TextMain, fontSize = 13.sp),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = if (vm.exportH > 0) vm.exportH.toString() else size[1].toString(),
+                        onValueChange = { txt ->
+                            val v = txt.filter { it.isDigit() }.toIntOrNull()
+                            vm.exportH = if (v == null) 0 else v.coerceIn(0, 8192)
+                        },
+                        label = { Text(Ui.t("الارتفاع", "Height"), color = TextDim, fontSize = 11.sp) },
+                        textStyle = LocalTextStyle.current.copy(color = TextMain, fontSize = 13.sp),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                TextButton(onClick = { vm.exportW = 0; vm.exportH = 0 }) {
+                    Text(Ui.t("مقاس الأصل", "Original size"), color = TextDim, fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutFormat.values().forEach { f ->
                         Chip(f.label, vm.format == f) { vm.format = f }
