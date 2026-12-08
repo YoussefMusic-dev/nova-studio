@@ -114,6 +114,33 @@ fun NovaRoot() {
         }
     }
 
+    val collagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                loading = true
+                error = null
+                try {
+                    val built = withContext(Dispatchers.IO) {
+                        val bmps = uris.take(9).mapNotNull { u ->
+                            try { ImageIo.load(context, u, ImageIo.MAX_SIDE) } catch (t: Throwable) { null }
+                        }
+                        Collage.build(bmps)
+                    }
+                    editor = EditorVm(
+                        context.applicationContext, built.first, previewOf(built.first),
+                        null, null, "كولاج", GeoState(), null, built.second, built.third
+                    )
+                } catch (t: Throwable) {
+                    error = "الكولاج فشل: " + (t.message ?: t.javaClass.simpleName)
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
+
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -210,6 +237,7 @@ fun NovaRoot() {
                 )
             },
             onImport = { importDoc.launch("*/*") },
+            onCollage = { collagePicker.launch("image/*") },
             onExport = { info -> pendingExport = info.id; createDoc.launch(info.name + ".nova") },
             onDelete = { info ->
                 scope.launch {
@@ -229,6 +257,7 @@ private fun HomeScreen(
     onCanvas: (CanvasPreset) -> Unit,
     onPick: () -> Unit,
     onImport: () -> Unit,
+    onCollage: () -> Unit,
     onExport: (ProjectInfo) -> Unit,
     loading: Boolean,
     error: String?,
@@ -257,6 +286,16 @@ private fun HomeScreen(
                 "افتح صورة من المعرض",
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 26.dp, vertical = 15.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            color = CardColor, shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.clickable(enabled = !loading) { onCollage() }
+        ) {
+            Text(
+                "كولاج من صور", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
             )
         }
         Spacer(Modifier.height(12.dp))

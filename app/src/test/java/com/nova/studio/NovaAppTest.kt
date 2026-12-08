@@ -396,4 +396,29 @@ class NovaAppTest {
         ProjectStore.delete(ctx, id)
         ProjectStore.delete(ctx, imported)
     }
+
+    @Test
+    fun collageFitsEachPhotoInsideItsCell() {
+        val cells = Collage.grid(4)
+        assertEquals(4, cells.size)
+        for (c in cells) {
+            assertTrue("cell starts inside", c[0] >= 0f && c[1] >= 0f)
+            assertTrue("cell ends inside", c[0] + c[2] <= 1.001f && c[1] + c[3] <= 1.001f)
+        }
+        val bmps = listOf(
+            Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888),
+            Bitmap.createBitmap(200, 400, Bitmap.Config.ARGB_8888),
+            Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        )
+        val built = Collage.build(bmps, 1080, 1080)
+        assertEquals(1080, built.first.width)
+        assertEquals(3, built.second.size)
+        assertEquals(3, built.third.size)
+        built.second.forEachIndexed { i, l ->
+            val bmp = built.third[l.id]!!
+            val hFrac = l.scale * (bmp.height.toFloat() / bmp.width)
+            assertTrue("layer " + i + " fits the cell width", l.scale <= cells[i][2] + 1e-3f)
+            assertTrue("layer " + i + " fits the cell height", hFrac <= cells[i][3] + 1e-3f)
+        }
+    }
 }
