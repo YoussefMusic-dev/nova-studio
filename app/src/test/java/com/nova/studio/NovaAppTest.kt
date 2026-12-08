@@ -340,4 +340,19 @@ class NovaAppTest {
         val outside = out.getPixel(34, 20)
         assertEquals("clipped layer is hidden outside the shape", 0, Color.red(outside))
     }
+
+    @Test
+    fun templatesBuildRealTextLayers() {
+        for (tpl in Design.templates) {
+            val (bg, layers) = Design.build(tpl)
+            assertEquals("canvas size for " + tpl.id, tpl.w, bg.width)
+            assertEquals(tpl.h, bg.height)
+            assertEquals("one layer per text slot in " + tpl.id, tpl.texts.size, layers.size)
+            assertTrue("layers must be text layers", layers.all { it.text != null })
+            assertTrue("layer ids must be unique", layers.map { it.id }.toSet().size == layers.size)
+        }
+        val blank = Design.blank(300, 200, Color.rgb(1, 2, 3))
+        assertEquals(300, blank.width)
+        assertEquals(Color.rgb(1, 2, 3), blank.getPixel(10, 10))
+    }
 }

@@ -499,7 +499,8 @@ class EditorVm(
             val id = withContext(Dispatchers.IO) {
                 ProjectStore.save(
                     appContext, projectId, projectName, sourceUri, geo, adjust,
-                    source.width, source.height, layers, layerBitmaps, layerMasks, groups
+                    source.width, source.height, layers, layerBitmaps, layerMasks, groups,
+                    source
                 )
             }
             projectId = id

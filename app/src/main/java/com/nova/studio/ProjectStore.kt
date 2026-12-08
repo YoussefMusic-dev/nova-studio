@@ -80,15 +80,23 @@ object ProjectStore {
         layers: List<LayerDef> = emptyList(),
         layerBitmaps: Map<Int, Bitmap> = emptyMap(),
         layerMasks: Map<Int, IntArray> = emptyMap(),
-        groups: List<LayerGroup> = emptyList()
+        groups: List<LayerGroup> = emptyList(),
+        srcBitmap: Bitmap? = null
     ): String {
         val targetId = id ?: ("p" + System.currentTimeMillis())
         val dir = folder(ctx, targetId)
         dir.mkdirs()
         val image = File(dir, IMAGE)
-        if (!image.exists() && srcUri != null) {
-            ctx.contentResolver.openInputStream(srcUri)?.use { input ->
-                image.outputStream().use { output -> input.copyTo(output) }
+        if (!image.exists()) {
+            if (srcUri != null) {
+                ctx.contentResolver.openInputStream(srcUri)?.use { input ->
+                    image.outputStream().use { output -> input.copyTo(output) }
+                }
+            } else if (srcBitmap != null) {
+                // documents that start from a blank canvas have no gallery uri
+                image.outputStream().use { out ->
+                    srcBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
             }
         }
         // Layer images are stored as PNGs next to the source; the JSON keeps only

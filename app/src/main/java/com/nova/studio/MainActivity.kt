@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -152,6 +153,20 @@ fun NovaRoot() {
                     }
                 }
             },
+            onTemplate = { tpl ->
+                val pair = Design.build(tpl)
+                editor = EditorVm(
+                    context.applicationContext, pair.first, previewOf(pair.first),
+                    null, null, tpl.label, GeoState(), null, pair.second
+                )
+            },
+            onCanvas = { preset ->
+                val bg = Design.blank(preset.w, preset.h)
+                editor = EditorVm(
+                    context.applicationContext, bg, previewOf(bg),
+                    null, null, preset.label, GeoState(), null
+                )
+            },
             onDelete = { info ->
                 scope.launch {
                     withContext(Dispatchers.IO) { ProjectStore.delete(context, info.id) }
@@ -166,6 +181,8 @@ fun NovaRoot() {
 
 @Composable
 private fun HomeScreen(
+    onTemplate: (Template) -> Unit,
+    onCanvas: (CanvasPreset) -> Unit,
     onPick: () -> Unit,
     loading: Boolean,
     error: String?,
@@ -195,6 +212,50 @@ private fun HomeScreen(
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 26.dp, vertical = 15.dp)
             )
+        }
+        Spacer(Modifier.height(26.dp))
+        Text(
+            "قوالب", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Design.templates.forEach { tpl ->
+                Surface(
+                    color = CardColor, shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.clickable { onTemplate(tpl) }
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(tpl.label, color = TextMain, fontSize = 13.sp, maxLines = 1)
+                        Text("${tpl.w}×${tpl.h}", color = TextDim, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            "لوحة فاضية", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Design.canvases.forEach { c ->
+                Surface(
+                    color = CardColor, shape = RoundedCornerShape(50),
+                    modifier = Modifier.clickable { onCanvas(c) }
+                ) {
+                    Text(
+                        c.label, color = TextMain, fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
         }
         if (loading) {
             Spacer(Modifier.height(20.dp))
