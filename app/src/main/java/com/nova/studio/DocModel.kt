@@ -1,0 +1,37 @@
+package com.nova.studio
+
+import com.nova.studio.engine.Adjust
+
+/**
+ * Non-destructive document model.
+ *
+ * Stage 1 carries one image layer, but the document is already a layer tree with a
+ * parameter op stack (geometry + colour numbers), never baked pixels. Layers, text,
+ * shapes and templates are added by extending [layers]; the renderer contract does not change.
+ */
+data class GeoState(
+    val rotation: Float = 0f,
+    val flipH: Boolean = false,
+    val flipV: Boolean = false,
+    /** Crop rectangle normalized inside the rotated bounding box: {left, top, width, height}. */
+    val crop: FloatArray = floatArrayOf(0f, 0f, 1f, 1f),
+    /** Crop aspect (width / height) or -1 for free. */
+    val aspect: Float = -1f,
+    /** Perspective quad in normalized source coordinates: TL, TR, BR, BL. Null means none. */
+    val quad: FloatArray? = null
+)
+
+data class LayerDef(
+    val id: Int = 1,
+    val name: String = "الصورة",
+    val visible: Boolean = true,
+    val opacity: Float = 1f,
+    val adjust: Adjust = Adjust()
+)
+
+data class NovaDocument(
+    val width: Int = 0,
+    val height: Int = 0,
+    val geo: GeoState = GeoState(),
+    val layers: List<LayerDef> = emptyList()
+)
