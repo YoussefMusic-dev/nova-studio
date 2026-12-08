@@ -21,7 +21,8 @@ enum class Tool(val labelAr: String, val labelEn: String) {
     Blur("بلور", "Blur"),
     Layers("طبقات", "Layers"),
     Draw("رسم", "Draw"),
-    Effects("مؤثرات", "Effects")
+    Effects("مؤثرات", "Effects"),
+    Select("تحديد", "Select")
 }
 
 /** Tool name in the current interface language. */
@@ -304,6 +305,8 @@ class EditorVm(
                 TextRender.toBitmap(d, base.width, Fonts.typeface(appContext, d.fontId))
             } else if (d.shape != null) {
                 ShapeRender.toBitmap(d, base.width)
+            } else if (d.frame != null) {
+                FrameRender.toBitmap(d, base.width, base.height)
             } else {
                 if (d.srcPath == null) continue
                 layerBitmaps[d.id] ?: continue
@@ -323,6 +326,19 @@ class EditorVm(
             name = ShapeRender.label(kind),
             shape = kind,
             scale = 0.35f,
+            color = 0xFFFFFFFF.toInt()
+        )
+        selectedLayerId = id
+        touchLayers()
+    }
+
+    fun addFrame(kind: String) {
+        val id = nextLayerId++
+        layers = layers + LayerDef(
+            id = id,
+            name = FrameRender.label(kind),
+            frame = kind,
+            scale = 1f,
             color = 0xFFFFFFFF.toInt()
         )
         selectedLayerId = id
@@ -366,6 +382,113 @@ class EditorVm(
     fun toggleLayerBold(id: Int) = updateLayer(id) { it.copy(bold = !it.bold) }
 
     fun toggleLayerShadow(id: Int) = updateLayer(id) { it.copy(shadow = !it.shadow) }
+
+    // ---- selection ----
+
+    /** Selection mask from the magic wand, at preview resolution. 0 or 255 per pixel. */
+    var selection by mutableStateOf<IntArray?>(null)
+    var selW by mutableStateOf(0)
+    var selH by mutableStateOf(0)
+    var selTolerance by mutableStateOf(32)
+    var selecting by mutableStateOf(false)
+
+    fun clearSelection() {
+        selection = null
+        selecting = false
+    }
+
+    /** Flood fills from a tapped point on the composited preview. */
+    suspend fun magicWand(fx: Float, fy: Float) {
+        busyLabel = Ui.t("بحدد المنطقة…", "Selecting the area…")
+        try {
+            val bmp = withContext(Dispatchers.Default) {
+                val base = Renderer.renderPreview(
+                    previewSrc, geo, adjust, 320, 320, PreviewMode.Normal, effectId, effectAmount
+                )
+                compositeLayers(base)
+            }
+            val w = bmp.width
+            val h = bmp.height
+            val px = IntArray(w * h)
+            bmp.getPixels(px, 0, w, 0, 0, w, h)
+            val sx = (fx * w).toInt().coerceIn(0, w - 1)
+            val sy = (fy * h).toInt().coerceIn(0, h - 1)
+            val target = px[sy * w + sx]
+            val tol = selTolerance * 3
+            val out = IntArray(w * h)
+            val stack = IntArray(w * h)
+            var sp = 0
+            stack[sp++] = sy * w + sx
+            while (sp > 0) {
+                val i = stack[--sp]
+                if (out[i] != 0) continue
+                val p = px[i]
+                val dr = kotlin.math.abs(((p shr 16) and 0xFF) - ((target shr 16) and 0xFF))
+                val dg = kotlin.math.abs(((p shr 8) and 0xFF) - ((target shr 8) and 0xFF))
+                val db = kotlin.math.abs((p and 0xFF) - (target and 0xFF))
+                if (dr + dg + db > tol) continue
+                out[i] = 255
+                val x = i % w
+                if (x > 0) stack[sp++] = i - 1
+                if (x < w - 1) stack[sp++] = i + 1
+                if (i - w >= 0) stack[sp++] = i - w
+                if (i + w < w * h) stack[sp++] = i + w
+            }
+            bmp.recycle()
+            selection = out
+            selW = w
+            selH = h
+            message = Ui.t("اتحددت المنطقة", "Area selected")
+        } catch (t: Throwable) {
+            message = Ui.t("التحديد ما نجحش", "Selection failed")
+        } finally {
+            busyLabel = null
+        }
+    }
+
+    /** Fills the selection with the brush colour on a new layer. */
+    fun fillSelection() {
+        val sel = selection ?: return
+        val w = source.width
+        val h = source.height
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val px = IntArray(w * h)
+        for (y in 0 until h) {
+            val my = (y * selH / h).coerceIn(0, selH - 1)
+            for (x in 0 until w) {
+                val mx = (x * selW / w).coerceIn(0, selW - 1)
+                if (sel[my * selW + mx] > 0) px[y * w + x] = drawColor
+            }
+        }
+        bmp.setPixels(px, 0, w, 0, 0, w, h)
+        val id = nextLayerId++
+        layerBitmaps[id] = bmp
+        layers = layers + LayerDef(id = id, name = Ui.t("تعبئة", "Fill"), srcPath = "fill:" + id, scale = 1f)
+        selectedLayerId = id
+        touchLayers()
+        message = Ui.t("اتملأت المنطقة", "Area filled")
+    }
+
+    /** Erases the selected area from a layer. */
+    fun eraseSelectionFromLayer(id: Int) {
+        val sel = selection ?: return
+        val bmp = layerBitmaps[id] ?: return
+        val w = bmp.width
+        val h = bmp.height
+        val px = IntArray(w * h)
+        bmp.getPixels(px, 0, w, 0, 0, w, h)
+        for (y in 0 until h) {
+            val my = (y * selH / h).coerceIn(0, selH - 1)
+            for (x in 0 until w) {
+                val mx = (x * selW / w).coerceIn(0, selW - 1)
+                if (sel[my * selW + mx] > 0) px[y * w + x] = 0
+            }
+        }
+        bmp.setPixels(px, 0, w, 0, 0, w, h)
+        layerKey++
+        dirty = true
+        message = Ui.t("اتمسحت المنطقة", "Area erased")
+    }
 
     // ---- drawing ----
 

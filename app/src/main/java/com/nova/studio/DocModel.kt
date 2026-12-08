@@ -50,6 +50,8 @@ data class LayerDef(
     val fontId: String = "",
     /** Non-null for a shape layer: rect, ellipse, triangle or star. */
     val shape: String? = null,
+    /** Non-null for a frame layer: thin, thick, double, rounded or corners. */
+    val frame: String? = null,
     /** 0 means no group; otherwise the id of the layer group this layer belongs to. */
     val groupId: Int = 0,
     /** A locked layer keeps its position, size, rotation and opacity. */

@@ -597,4 +597,72 @@ class NovaAppTest {
         assertTrue("clone should copy colour, got " + Color.red(cloned.getPixel(86, 36)),
             Color.red(cloned.getPixel(86, 36)) > 30)
     }
+
+    @Test
+    fun magicWandSelectsAndFillsASimilarRegion() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        for (y in 0 until 64) for (x in 0 until 64) {
+            src.setPixel(x, y, if (x < 32) Color.rgb(200, 0, 0) else Color.rgb(0, 0, 200))
+        }
+        val vm = EditorVm(ctx, src, src)
+        vm.selTolerance = 20
+        kotlinx.coroutines.runBlocking { vm.magicWand(0.2f, 0.5f) }
+        assertNotNull("a selection should exist", vm.selection)
+        vm.drawColor = Color.rgb(0, 200, 0)
+        vm.fillSelection()
+        val out = vm.compositeLayers(Bitmap.createBitmap(src))
+        val left = out.getPixel(10, 32)
+        val right = out.getPixel(52, 32)
+        assertTrue("the selected half should be filled, got " + Color.green(left), Color.green(left) > 150)
+        assertTrue("the other half stays blue, got " + Color.blue(right), Color.blue(right) > 150)
+        assertTrue("the other half is not filled", Color.green(right) < 60)
+    }
+
+    @Test
+    fun shapeSetAndFramesRender() {
+        assertEquals("eight shapes", 8, ShapeRender.kinds.size)
+        assertEquals("five frames", 5, FrameRender.kinds.size)
+        val sheet = Bitmap.createBitmap(640, 400, Bitmap.Config.ARGB_8888)
+        sheet.eraseColor(Color.rgb(16, 16, 22))
+        val layers = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
+        ShapeRender.kinds.forEachIndexed { i, kind ->
+            val def = LayerDef(
+                id = 960 + i, name = kind, shape = kind, scale = 0.11f,
+                cx = 0.12f + (i % 4) * 0.25f, cy = 0.25f + (i / 4) * 0.5f,
+                color = Color.rgb(210, 215, 255)
+            )
+            layers.add(Triple(def, ShapeRender.toBitmap(def, sheet.width), null))
+        }
+        val composed = Renderer.applyLayers(sheet, layers)
+        var lit = 0
+        for (y in 0 until composed.height) for (x in 0 until composed.width) {
+            if (Color.red(composed.getPixel(x, y)) > 150) lit++
+        }
+        assertTrue("shapes should paint, lit=" + lit, lit > 500)
+        // frames over a mid grey canvas, each drawn in full so the edges are visible
+        val frameSheet = Bitmap.createBitmap(1000, 200, Bitmap.Config.ARGB_8888)
+        frameSheet.eraseColor(Color.rgb(60, 60, 70))
+        val frameLayers = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
+        FrameRender.kinds.forEachIndexed { i, kind ->
+            val one = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(one)
+            c.drawBitmap(FrameRender.toBitmap(LayerDef(id = 970 + i, frame = kind), 200, 200), 0f, 0f, null)
+            val def = LayerDef(id = 970 + i, name = kind, frame = kind, scale = 0.2f, cx = 0.1f + i * 0.2f, cy = 0.5f)
+            frameLayers.add(Triple(def, one, null))
+        }
+        val withFrames = Renderer.applyLayers(frameSheet, frameLayers)
+        var framePixels = 0
+        for (y in 0 until withFrames.height) for (x in 0 until withFrames.width) {
+            if (Color.red(withFrames.getPixel(x, y)) > 150) framePixels++
+        }
+        assertTrue("frames should paint, got " + framePixels, framePixels > 300)
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-shape-set.png").outputStream().use {
+            composed.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        java.io.File(dir, "nova-frames.png").outputStream().use {
+            withFrames.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }

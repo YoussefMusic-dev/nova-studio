@@ -154,6 +154,9 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                 }
                 if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)
                 if (bmp != null && mode == PreviewMode.Perspective) PerspectiveOverlay(vm, bmp.width, bmp.height)
+                if (bmp != null && vm.tool == Tool.Select) {
+                    SelectOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
+                }
                 if (bmp != null && vm.tool == Tool.Draw) {
                     DrawOverlay(vm, bmp.width, bmp.height, boxW.toFloat(), boxH.toFloat())
                 }
@@ -190,6 +193,7 @@ fun EditorScreen(vm: EditorVm, onClose: () -> Unit) {
                     Tool.Layers -> LayersPanel(vm)
                     Tool.Draw -> DrawPanel(vm)
                     Tool.Effects -> EffectsPanel(vm)
+                    Tool.Select -> SelectPanel(vm)
                 }
             }
         }
