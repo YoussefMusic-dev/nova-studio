@@ -84,16 +84,23 @@ object Renderer {
     fun applyLayers(base: Bitmap, layers: List<Triple<LayerDef, Bitmap, IntArray?>>): Bitmap {
         if (layers.isEmpty()) return base
         var buf = toBuffer(base)
+        var lastCoverage: IntArray? = null
+        val anyClip = layers.any { it.first.clipTo != 0 }
         for ((def, bmp, mask) in layers) {
             if (!def.visible || def.opacity <= 0f || bmp.width <= 0 || bmp.height <= 0) continue
             val lb = toBuffer(bmp)
             val target = def.scale * buf.width
+            val cx = def.cx * buf.width
+            val cy = def.cy * buf.height
+            val pxScale = target / lb.width
             buf = Compositor.draw(
-                buf, lb,
-                def.cx * buf.width, def.cy * buf.height,
-                target / lb.width,
-                def.rot, def.opacity, def.blend, mask
+                buf, lb, cx, cy, pxScale,
+                def.rot, def.opacity, def.blend, mask,
+                if (def.clipTo != 0) lastCoverage else null
             )
+            lastCoverage = if (anyClip) {
+                Compositor.coverage(buf.width, buf.height, lb, cx, cy, pxScale, def.rot, mask)
+            } else null
         }
         return toBitmap(buf)
     }

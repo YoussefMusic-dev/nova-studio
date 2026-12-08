@@ -316,4 +316,28 @@ class NovaAppTest {
         }
         assertTrue("text should appear over the base, got " + changed, changed > 200)
     }
+
+    @Test
+    fun clippedLayerOnlyShowsInsideTheLayerBelow() {
+        val base = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        base.eraseColor(Color.rgb(0, 0, 0))
+        // shape layer: opaque on the left half, transparent on the right
+        val shape = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        for (y in 0 until 40) for (x in 0 until 40) {
+            shape.setPixel(x, y, if (x < 20) Color.rgb(255, 255, 255) else Color.argb(0, 0, 0, 0))
+        }
+        val fill = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+        fill.eraseColor(Color.rgb(255, 0, 0))
+        val shapeDef = LayerDef(id = 400, srcPath = "layer_400.png")
+        val fillDef = LayerDef(id = 401, srcPath = "layer_401.png", clipTo = 400)
+        val out = Renderer.applyLayers(
+            base,
+            listOf(Triple(shapeDef, shape, null), Triple(fillDef, fill, null))
+        )
+        val inside = out.getPixel(8, 20)
+        assertEquals("clipped layer shows inside the shape", 255, Color.red(inside))
+        assertEquals(0, Color.green(inside))
+        val outside = out.getPixel(34, 20)
+        assertEquals("clipped layer is hidden outside the shape", 0, Color.red(outside))
+    }
 }

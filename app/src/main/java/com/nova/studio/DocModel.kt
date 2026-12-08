@@ -49,7 +49,9 @@ data class LayerDef(
     /** 0 means no group; otherwise the id of the layer group this layer belongs to. */
     val groupId: Int = 0,
     /** A locked layer keeps its position, size, rotation and opacity. */
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    /** When non-zero, this layer only shows inside the layer with this id below it. */
+    val clipTo: Int = 0
 )
 
 /** A group of layers with its own visibility and opacity. */

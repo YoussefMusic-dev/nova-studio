@@ -312,6 +312,7 @@ object ProjectCodec {
             o.put("shadow", l.shadow)
             o.put("groupId", l.groupId)
             o.put("locked", l.locked)
+            o.put("clipTo", l.clipTo)
             arr.put(o)
         }
         return arr
@@ -343,7 +344,8 @@ object ProjectCodec {
                     bold = l.optBoolean("bold", false),
                     shadow = l.optBoolean("shadow", false),
                     groupId = l.optInt("groupId", 0),
-                    locked = l.optBoolean("locked", false)
+                    locked = l.optBoolean("locked", false),
+                    clipTo = l.optInt("clipTo", 0)
                 )
             )
         }

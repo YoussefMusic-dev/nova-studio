@@ -27,7 +27,8 @@ object Compositor {
         rotDeg: Float,
         opacity: Float,
         mode: BlendMode,
-        mask: IntArray? = null
+        mask: IntArray? = null,
+        clip: IntArray? = null
     ): ImgBuffer {
         val op = opacity.coerceIn(0f, 1f)
         if (op <= 0f || scale <= 0.0001f || layer.width <= 0 || layer.height <= 0) return base
@@ -57,12 +58,59 @@ object Compositor {
                     if (mv <= 0) continue
                     sa *= mv / 255f
                 }
-                if (sa <= 0.001f) continue
                 val i = row + x
+                if (clip != null) {
+                    val cv = clip[i]
+                    if (cv <= 0) continue
+                    sa *= cv / 255f
+                }
+                if (sa <= 0.001f) continue
                 out[i] = blendPixel(out[i], sp, sa, mode)
             }
         }
         return base
+    }
+
+    /**
+     * Where a layer is visible in document space, as 0..255 per pixel. Used as the
+     * clipping mask for the layer that clips to it.
+     */
+    fun coverage(
+        w: Int,
+        h: Int,
+        layer: ImgBuffer,
+        cx: Float,
+        cy: Float,
+        scale: Float,
+        rotDeg: Float,
+        mask: IntArray? = null
+    ): IntArray {
+        val out = IntArray(w * h)
+        if (scale <= 0.0001f || layer.width <= 0 || layer.height <= 0) return out
+        val rad = Math.toRadians(-rotDeg.toDouble())
+        val c = cos(rad).toFloat()
+        val s = sin(rad).toFloat()
+        val lw = layer.width
+        val lh = layer.height
+        val inv = 1f / scale
+        val src = layer.px
+        val halfW = lw * 0.5f
+        val halfH = lh * 0.5f
+        for (y in 0 until h) {
+            val dy = y + 0.5f - cy
+            val row = y * w
+            for (x in 0 until w) {
+                val dx = x + 0.5f - cx
+                val lx = (dx * c - dy * s) * inv + halfW
+                val ly = (dx * s + dy * c) * inv + halfH
+                if (lx < 0f || ly < 0f || lx >= lw || ly >= lh) continue
+                val idx = ly.toInt() * lw + lx.toInt()
+                var a = (src[idx] ushr 24) and 0xFF
+                if (mask != null) a = a * mask[idx] / 255
+                if (a > 0) out[row + x] = a
+            }
+        }
+        return out
     }
 
     private fun blendPixel(dst: Int, src: Int, a: Float, mode: BlendMode): Int {

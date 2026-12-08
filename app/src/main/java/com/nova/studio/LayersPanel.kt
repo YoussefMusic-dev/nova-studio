@@ -111,6 +111,11 @@ fun LayersPanel(vm: EditorVm) {
                         modifier = Modifier.clickable { vm.toggleLock(layer.id) }.padding(4.dp)
                     )
                     Text(
+                        if (layer.clipTo != 0) "✂" else "✂", color = if (layer.clipTo != 0) LAccent else LDim,
+                        fontSize = 12.sp,
+                        modifier = Modifier.clickable { vm.toggleClip(layer.id) }.padding(4.dp)
+                    )
+                    Text(
                         "▲", color = LDim, fontSize = 13.sp,
                         modifier = Modifier.clickable { vm.moveLayer(layer.id, 1) }.padding(6.dp)
                     )

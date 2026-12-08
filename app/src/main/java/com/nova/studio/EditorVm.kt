@@ -349,6 +349,23 @@ class EditorVm(
 
     fun toggleLock(id: Int) = updateLayer(id) { it.copy(locked = !it.locked) }
 
+    /** Clips a layer to the one directly below it, or releases it. */
+    fun toggleClip(id: Int) {
+        val idx = layers.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val current = layers[idx]
+        if (current.clipTo != 0) {
+            updateLayer(id) { it.copy(clipTo = 0) }
+            return
+        }
+        if (idx == 0) {
+            message = "مفيش طبقة تحتها تقص عليها"
+            return
+        }
+        val below = layers[idx - 1]
+        updateLayer(id) { it.copy(clipTo = below.id) }
+    }
+
     private fun locked(id: Int): Boolean = layers.firstOrNull { it.id == id }?.locked == true
 
     // ---- layer masks ----
