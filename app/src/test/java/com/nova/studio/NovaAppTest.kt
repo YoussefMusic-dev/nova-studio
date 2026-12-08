@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.os.Looper
 import com.nova.studio.engine.Adjust
 import com.nova.studio.engine.BlendMode
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -905,5 +906,69 @@ class NovaAppTest {
         vm.snapEnabled = true
         vm.transformSelected(0.015f, 0f, 1f, 0f)
         assertEquals(0.5f, vm.layers.first { it.id == id }.cx, 0.001f)
+    }
+
+    @Test
+    fun rectangleAndLassoMasksCoverTheRightPixels() {
+        val m = Selection.rectMask(100, 100, 0.2f, 0.3f, 0.6f, 0.5f)
+        assertEquals(255, m[40 * 100 + 40])
+        assertEquals(0, m[10 * 100 + 10])
+        assertEquals(0, m[40 * 100 + 80])
+        // corners given in the other order select the same rectangle
+        val flipped = Selection.rectMask(100, 100, 0.6f, 0.5f, 0.2f, 0.3f)
+        assertArrayEquals(m, flipped)
+        val b = Selection.bounds(m, 100, 100)!!
+        assertEquals(20, b[0])
+        assertEquals(30, b[1])
+        assertEquals(59, b[2])
+        assertEquals(49, b[3])
+        // a triangle covering the left half
+        val tri = Selection.polygonMask(100, 100, floatArrayOf(0f, 0f, 0.5f, 0.5f, 0f, 1f))
+        assertEquals(255, tri[50 * 100 + 10])
+        assertEquals(0, tri[50 * 100 + 90])
+        assertEquals(0, tri[2 * 100 + 40])
+        // degenerate input selects nothing instead of crashing
+        assertEquals(0, Selection.polygonMask(10, 10, floatArrayOf(0.1f, 0.1f)).sum())
+        assertEquals(0, Selection.bounds(IntArray(100), 10, 10)?.size ?: 0)
+        // visual check: the two masks side by side, selected pixels in white
+        val size = 200
+        val sheet = Bitmap.createBitmap(size * 2 + 10, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        c.drawColor(Color.rgb(18, 18, 24))
+        fun paintMask(mask: IntArray, left: Int) {
+            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val px = IntArray(size * size)
+            for (i in px.indices) px[i] = if (mask[i] > 0) Color.WHITE else Color.TRANSPARENT
+            b.setPixels(px, 0, size, 0, 0, size, size)
+            c.drawBitmap(b, left.toFloat(), 0f, null)
+        }
+        paintMask(Selection.rectMask(size, size, 0.15f, 0.2f, 0.8f, 0.75f), 0)
+        paintMask(Selection.polygonMask(size, size, floatArrayOf(0.5f, 0.1f, 0.9f, 0.6f, 0.65f, 0.9f, 0.1f, 0.85f, 0.2f, 0.4f)), size + 10)
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-selections.png").outputStream().use {
+            sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun gradientFillBlendsBetweenTwoColours() {
+        assertEquals(Color.RED, Selection.mix(Color.RED, Color.BLUE, 0f))
+        assertEquals(Color.BLUE, Selection.mix(Color.RED, Color.BLUE, 1f))
+        val mid = Selection.mix(Color.RED, Color.BLUE, 0.5f)
+        assertTrue(Color.red(mid) in 120..136)
+        assertTrue(Color.blue(mid) in 120..136)
+        val ctx = RuntimeEnvironment.getApplication()
+        val src = sample()
+        val vm = EditorVm(ctx, src, src)
+        vm.selectRect(0.1f, 0.1f, 0.9f, 0.9f)
+        vm.fillSelectionGradient(Color.RED, Color.BLUE)
+        val id = vm.selectedLayerId!!
+        val layer = vm.layerBitmap(id)!!
+        val top = layer.getPixel(layer.width / 2, (layer.height * 0.15f).toInt())
+        val bottom = layer.getPixel(layer.width / 2, (layer.height * 0.85f).toInt())
+        assertTrue("top is warm, got " + Integer.toHexString(top), Color.red(top) > Color.blue(top))
+        assertTrue("bottom is cool, got " + Integer.toHexString(bottom), Color.blue(bottom) > Color.red(bottom))
+        // outside the selection the fill layer stays transparent
+        assertEquals(0, Color.alpha(layer.getPixel(2, 2)))
     }
 }

@@ -28,6 +28,13 @@ enum class Tool(val labelAr: String, val labelEn: String) {
 /** Tool name in the current interface language. */
 val Tool.label: String get() = Ui.t(labelAr, labelEn)
 
+/** How the Select tool builds a mask. */
+enum class SelMode(val labelAr: String, val labelEn: String) {
+    Wand("عصا سحرية", "Magic wand"),
+    Rect("مستطيل", "Rectangle"),
+    Lasso("حر", "Free hand")
+}
+
 /** Which brush the drawing tool is using. */
 enum class Brush(val labelAr: String, val labelEn: String) {
     Paint("فرشاة", "Brush"),
@@ -416,6 +423,9 @@ class EditorVm(
     var selW by mutableStateOf(0)
     var selH by mutableStateOf(0)
     var selTolerance by mutableStateOf(32)
+
+    /** Which selection gesture the canvas takes: wand tap, rectangle or lasso. */
+    var selMode by mutableStateOf(SelMode.Wand)
     var selecting by mutableStateOf(false)
 
     fun clearSelection() {
@@ -470,6 +480,53 @@ class EditorVm(
         } finally {
             busyLabel = null
         }
+    }
+
+    /** Rectangular selection from two document-fraction corners. */
+    fun selectRect(fx0: Float, fy0: Float, fx1: Float, fy1: Float) {
+        val size = 320
+        selection = Selection.rectMask(size, size, fx0, fy0, fx1, fy1)
+        selW = size
+        selH = size
+        message = Ui.t("اتحدد المستطيل", "Rectangle selected")
+    }
+
+    /** Free-hand (lasso) selection from a list of document-fraction points. */
+    fun selectLasso(pts: FloatArray) {
+        val size = 320
+        selection = Selection.polygonMask(size, size, pts)
+        selW = size
+        selH = size
+        message = Ui.t("اتحدد الشكل الحر", "Free shape selected")
+    }
+
+    /** Fills the selection with a two-colour gradient instead of a flat colour. */
+    fun fillSelectionGradient(from: Int, to: Int, vertical: Boolean = true) {
+        val sel = selection ?: return
+        val box = Selection.bounds(sel, selW, selH) ?: return
+        val w = source.width
+        val h = source.height
+        val span = if (vertical) (box[3] - box[1]).coerceAtLeast(1) else (box[2] - box[0]).coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val px = IntArray(w * h)
+        for (y in 0 until h) {
+            val my = (y * selH / h).coerceIn(0, selH - 1)
+            for (x in 0 until w) {
+                val mx = (x * selW / w).coerceIn(0, selW - 1)
+                if (sel[my * selW + mx] <= 0) continue
+                val sxp = x * selW / w
+                val syp = y * selH / h
+                val t = if (vertical) (syp - box[1]).toFloat() / span else (sxp - box[0]).toFloat() / span
+                px[y * w + x] = Selection.mix(from, to, t)
+            }
+        }
+        bmp.setPixels(px, 0, w, 0, 0, w, h)
+        val id = nextLayerId++
+        layerBitmaps[id] = bmp
+        layers = layers + LayerDef(id = id, name = Ui.t("تدرج", "Gradient"), srcPath = "fill:" + id, scale = 1f)
+        selectedLayerId = id
+        touchLayers()
+        message = Ui.t("اتعمل التدرج", "Gradient filled")
     }
 
     /** Fills the selection with the brush colour on a new layer. */

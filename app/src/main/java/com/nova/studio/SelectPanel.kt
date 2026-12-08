@@ -1,5 +1,10 @@
 package com.nova.studio
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,9 +27,27 @@ private val SAccent: Color @Composable get() = Ui.colors.accent
 @Composable
 fun SelectPanel(vm: EditorVm) {
     Column(Modifier.fillMaxWidth().padding(10.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            SelMode.values().forEach { m ->
+                val on = vm.selMode == m
+                Surface(
+                    color = if (on) SAccent else Ui.colors.card,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.padding(horizontal = 3.dp).clickable { vm.selMode = m }
+                ) {
+                    Text(
+                        Ui.t(m.labelAr, m.labelEn), color = if (on) Color.White else SText, fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
         Text(
-            Ui.t("دوس على الصورة تختار منطقة متشابهة اللون", "Tap the photo to select a similar colour area"),
-            color = SDim, fontSize = 11.sp
+            Ui.t(
+                "دوس لتختار لون متشابه، أو اسحب لمستطيل أو شكل حر",
+                "Tap for a similar colour, or drag a rectangle or a free shape"
+            ),
+            color = SDim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
             Text(Ui.t("التسامح", "Tolerance"), color = SDim, fontSize = 12.sp,
@@ -36,6 +59,9 @@ fun SelectPanel(vm: EditorVm) {
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val has = vm.selection != null
+            TextButton(enabled = has, onClick = { vm.fillSelectionGradient(vm.drawColor, 0xFF9C8CFF.toInt()) }) {
+                Text(Ui.t("تدرج", "Gradient"), color = if (has) SAccent else SDim, fontSize = 13.sp)
+            }
             TextButton(enabled = has, onClick = { vm.fillSelection() }) {
                 Text(Ui.t("املأ باللون", "Fill with colour"), color = if (has) SAccent else SDim, fontSize = 13.sp)
             }
