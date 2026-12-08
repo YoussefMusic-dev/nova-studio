@@ -321,6 +321,213 @@ object Design {
                 TextSpec("أ) الخيار الأول", 0.30f, 0.60f, 0.028f, 0xFF3A3A46.toInt(), false),
                 TextSpec("ب) الخيار الثاني", 0.30f, 0.72f, 0.028f, 0xFF3A3A46.toInt(), false)
             ), "تعليم"
+        ),
+        t(
+            "story-quote", "ستوري اقتباس", 1080, 1920, 0xFF141A2E.toInt(),
+            listOf(
+                TextSpec("«اقتباس تحبه»", 0.5f, 0.40f, 0.075f, 0xFFFFFFFF.toInt()),
+                TextSpec("— المصدر", 0.5f, 0.54f, 0.03f, 0xFF9C8CFF.toInt(), false),
+                TextSpec("NOVA", 0.5f, 0.86f, 0.024f, 0xFF6A6A78.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "story-poll", "ستوري تصويت", 1080, 1920, 0xFF0E2A2E.toInt(),
+            listOf(
+                TextSpec("اختار معايا", 0.5f, 0.30f, 0.075f, 0xFFFFFFFF.toInt()),
+                TextSpec("الأول", 0.5f, 0.46f, 0.05f, 0xFF8FE3D8.toInt()),
+                TextSpec("التاني", 0.5f, 0.58f, 0.05f, 0xFFFFD54F.toInt()),
+                TextSpec("صوّت في الستوري", 0.5f, 0.80f, 0.026f, 0xFF9AB8B4.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "post-announce", "بوست إعلان", 1080, 1080, 0xFF14141C.toInt(),
+            listOf(
+                TextSpec("إعلان", 0.5f, 0.24f, 0.05f, 0xFF9C8CFF.toInt()),
+                TextSpec("الخبر الجديد هنا", 0.5f, 0.44f, 0.075f, 0xFFFFFFFF.toInt()),
+                TextSpec("التفاصيل في الوصف", 0.5f, 0.60f, 0.028f, 0xFFB9B9C6.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "post-before-after", "بوست قبل وبعد", 1080, 1350, 0xFF0B0B10.toInt(),
+            listOf(
+                TextSpec("قبل", 0.28f, 0.12f, 0.032f, 0xFFB9B9C6.toInt(), false),
+                TextSpec("بعد", 0.72f, 0.12f, 0.032f, 0xFF9C8CFF.toInt(), false),
+                TextSpec("التغيير بالكامل", 0.5f, 0.88f, 0.032f, 0xFFFFFFFF.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "story-link", "ستوري لينك", 1080, 1920, 0xFF1A1030.toInt(),
+            listOf(
+                TextSpec("جديد على الموقع", 0.5f, 0.34f, 0.06f, 0xFFFFFFFF.toInt()),
+                TextSpec("اضغط على اللينك", 0.5f, 0.50f, 0.04f, 0xFF9C8CFF.toInt()),
+                TextSpec("nova.example", 0.5f, 0.80f, 0.026f, 0xFF9A9AA8.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "post-list", "بوست قائمة", 1080, 1350, 0xFFF7F7FA.toInt(),
+            listOf(
+                TextSpec("خمس أفكار", 0.5f, 0.14f, 0.055f, 0xFF111118.toInt()),
+                TextSpec("١. الفكرة الأولى", 0.5f, 0.34f, 0.03f, 0xFF3A3A46.toInt(), false),
+                TextSpec("٢. الفكرة التانية", 0.5f, 0.44f, 0.03f, 0xFF3A3A46.toInt(), false),
+                TextSpec("٣. الفكرة التالتة", 0.5f, 0.54f, 0.03f, 0xFF3A3A46.toInt(), false)
+            ), "سوشيال"
+        ),
+        t(
+            "invoice-details", "فاتورة تفاصيل", 1050, 1488, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("فاتورة ضريبية", 0.5f, 0.10f, 0.05f, 0xFF111118.toInt()),
+                TextSpec("العميل", 0.24f, 0.24f, 0.024f, 0xFF5A5A66.toInt(), false),
+                TextSpec("التاريخ", 0.76f, 0.24f, 0.024f, 0xFF5A5A66.toInt(), false),
+                TextSpec("الإجمالي المستحق", 0.5f, 0.70f, 0.04f, 0xFF111118.toInt())
+            ), "أعمال"
+        ),
+        t(
+            "letterhead", "ورق رسمي", 1754, 2480, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("اسم الشركة", 0.5f, 0.08f, 0.045f, 0xFF111118.toInt()),
+                TextSpec("العنوان · الهاتف · البريد", 0.5f, 0.12f, 0.018f, 0xFF5A5A66.toInt(), false),
+                TextSpec("الموضوع", 0.5f, 0.24f, 0.028f, 0xFF111118.toInt()),
+                TextSpec("نص الخطاب", 0.5f, 0.36f, 0.02f, 0xFF3A3A46.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "quote-slide", "شريحة اقتباس", 1920, 1080, 0xFF101018.toInt(),
+            listOf(
+                TextSpec("«جملة تفتكرها»", 0.5f, 0.44f, 0.06f, 0xFFFFFFFF.toInt()),
+                TextSpec("— المصدر", 0.5f, 0.60f, 0.026f, 0xFF9C8CFF.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "stats-slide", "شريحة أرقام", 1920, 1080, 0xFFF2F4F8.toInt(),
+            listOf(
+                TextSpec("الأرقام", 0.5f, 0.16f, 0.045f, 0xFF111118.toInt()),
+                TextSpec("٩٨٪", 0.22f, 0.48f, 0.09f, 0xFF1B5E20.toInt()),
+                TextSpec("رضا العملاء", 0.22f, 0.62f, 0.024f, 0xFF3A3A46.toInt(), false),
+                TextSpec("٣ أضعاف", 0.72f, 0.48f, 0.09f, 0xFF0D47A1.toInt())
+            ), "أعمال"
+        ),
+        t(
+            "team-slide", "شريحة فريق", 1920, 1080, 0xFF0B1A2A.toInt(),
+            listOf(
+                TextSpec("الفريق", 0.5f, 0.14f, 0.045f, 0xFF64B5F6.toInt()),
+                TextSpec("الاسم الأول · الدور", 0.25f, 0.50f, 0.026f, 0xFFB0BEC5.toInt(), false),
+                TextSpec("الاسم التاني · الدور", 0.5f, 0.50f, 0.026f, 0xFFB0BEC5.toInt(), false),
+                TextSpec("الاسم التالت · الدور", 0.75f, 0.50f, 0.026f, 0xFFB0BEC5.toInt(), false)
+            ), "أعمال"
+        ),
+        t(
+            "resume-two-col", "سيرة عمودين", 1754, 2480, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("الاسم الكامل", 0.5f, 0.08f, 0.05f, 0xFF111118.toInt()),
+                TextSpec("التخصص", 0.5f, 0.12f, 0.022f, 0xFF5A5A66.toInt(), false),
+                TextSpec("الخبرة", 0.30f, 0.26f, 0.026f, 0xFF111118.toInt()),
+                TextSpec("المهارات", 0.72f, 0.26f, 0.026f, 0xFF111118.toInt())
+            ), "أعمال"
+        ),
+        t(
+            "eid-adha", "عيد الأضحى", 1080, 1080, 0xFF12261C.toInt(),
+            listOf(
+                TextSpec("عيد أضحى مبارك", 0.5f, 0.40f, 0.085f, 0xFFFFE082.toInt()),
+                TextSpec("تقبل الله منا ومنكم", 0.5f, 0.56f, 0.032f, 0xFFCFE3D6.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "graduation", "تخرج", 1080, 1350, 0xFF1A1430.toInt(),
+            listOf(
+                TextSpec("مبروك التخرج", 0.5f, 0.30f, 0.08f, 0xFFFFD54F.toInt()),
+                TextSpec("الاسم", 0.5f, 0.48f, 0.05f, 0xFFFFFFFF.toInt()),
+                TextSpec("كل التوفيق في اللي جاي", 0.5f, 0.62f, 0.028f, 0xFFC9C4E0.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "baby", "مولود جديد", 1080, 1080, 0xFFFFF3E0.toInt(),
+            listOf(
+                TextSpec("أهلاً بالمولود", 0.5f, 0.40f, 0.075f, 0xFF8D5524.toInt()),
+                TextSpec("الاسم", 0.5f, 0.56f, 0.045f, 0xFF5D4037.toInt())
+            ), "مناسبات"
+        ),
+        t(
+            "anniversary", "عيد جواز", 1080, 1080, 0xFF2A1020.toInt(),
+            listOf(
+                TextSpec("عيد جواز سعيد", 0.5f, 0.40f, 0.075f, 0xFFFFB4C8.toInt()),
+                TextSpec("سنين من الحب", 0.5f, 0.56f, 0.032f, 0xFFE0C4CE.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "thank-you", "شكراً", 1080, 1080, 0xFF0F1F2A.toInt(),
+            listOf(
+                TextSpec("شكراً", 0.5f, 0.40f, 0.12f, 0xFF8FE3D8.toInt()),
+                TextSpec("لدعمكم المستمر", 0.5f, 0.58f, 0.032f, 0xFFB9D8D4.toInt(), false)
+            ), "مناسبات"
+        ),
+        t(
+            "sale-banner", "بانر تخفيضات", 1080, 1080, 0xFFFFEB3B.toInt(),
+            listOf(
+                TextSpec("تخفيضات", 0.5f, 0.30f, 0.10f, 0xFF212121.toInt()),
+                TextSpec("لحد ٧٠٪", 0.5f, 0.48f, 0.13f, 0xFFD32F2F.toInt()),
+                TextSpec("لفترة محدودة", 0.5f, 0.66f, 0.032f, 0xFF424242.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "product-specs", "مواصفات منتج", 1080, 1350, 0xFF12131A.toInt(),
+            listOf(
+                TextSpec("اسم المنتج", 0.5f, 0.14f, 0.055f, 0xFFFFFFFF.toInt()),
+                TextSpec("المواصفات", 0.5f, 0.30f, 0.026f, 0xFF9C8CFF.toInt()),
+                TextSpec("الوزن · المقاس · المادة", 0.5f, 0.44f, 0.022f, 0xFFB9B9C6.toInt(), false),
+                TextSpec("السعر", 0.5f, 0.70f, 0.05f, 0xFFFFFFFF.toInt())
+            ), "متجر"
+        ),
+        t(
+            "delivery-info", "معلومات توصيل", 1080, 1350, 0xFFF6F1E7.toInt(),
+            listOf(
+                TextSpec("التوصيل", 0.5f, 0.14f, 0.055f, 0xFF1B1B22.toInt()),
+                TextSpec("من ٢ لـ ٤ أيام", 0.5f, 0.34f, 0.045f, 0xFF6B5B4F.toInt()),
+                TextSpec("الشحن مجاني فوق ٥٠٠", 0.5f, 0.50f, 0.026f, 0xFF6B5B4F.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "coupon", "كوبون", 1080, 1080, 0xFF6A1B9A.toInt(),
+            listOf(
+                TextSpec("كود الخصم", 0.5f, 0.30f, 0.04f, 0xFFFFD54F.toInt()),
+                TextSpec("NOVA25", 0.5f, 0.48f, 0.10f, 0xFFFFFFFF.toInt()),
+                TextSpec("صالح لآخر الشهر", 0.5f, 0.66f, 0.026f, 0xFFE1BEE7.toInt(), false)
+            ), "متجر"
+        ),
+        t(
+            "worksheet", "ورقة عمل", 1754, 2480, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("ورقة عمل", 0.5f, 0.08f, 0.045f, 0xFF111118.toInt()),
+                TextSpec("الاسم: ................", 0.5f, 0.16f, 0.022f, 0xFF5A5A66.toInt(), false),
+                TextSpec("السؤال الأول", 0.5f, 0.30f, 0.026f, 0xFF111118.toInt()),
+                TextSpec("اكتب الإجابة هنا", 0.5f, 0.40f, 0.02f, 0xFF5A5A66.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "lesson-notes", "ملخص درس", 1080, 1920, 0xFFF2F4F8.toInt(),
+            listOf(
+                TextSpec("ملخص الدرس", 0.5f, 0.10f, 0.05f, 0xFF111118.toInt()),
+                TextSpec("النقطة الأولى", 0.5f, 0.28f, 0.028f, 0xFF3A3A46.toInt(), false),
+                TextSpec("النقطة التانية", 0.5f, 0.40f, 0.028f, 0xFF3A3A46.toInt(), false),
+                TextSpec("النقطة التالتة", 0.5f, 0.52f, 0.028f, 0xFF3A3A46.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "graduation-cert", "شهادة تخرج", 1754, 1240, 0xFFFDFBF4.toInt(),
+            listOf(
+                TextSpec("شهادة إتمام", 0.5f, 0.16f, 0.05f, 0xFF1B1B22.toInt()),
+                TextSpec("الاسم", 0.5f, 0.44f, 0.055f, 0xFF1B1B22.toInt()),
+                TextSpec("أتم بنجاح الدورة", 0.5f, 0.58f, 0.022f, 0xFF5A5A66.toInt(), false),
+                TextSpec("التاريخ · التوقيع", 0.5f, 0.80f, 0.02f, 0xFF5A5A66.toInt(), false)
+            ), "تعليم"
+        ),
+        t(
+            "class-timetable", "جدول حصص", 1080, 1350, 0xFFFFFFFF.toInt(),
+            listOf(
+                TextSpec("جدول الحصص", 0.5f, 0.10f, 0.05f, 0xFF111118.toInt()),
+                TextSpec("السبت · الأحد · الاثنين", 0.5f, 0.30f, 0.024f, 0xFF3A3A46.toInt(), false),
+                TextSpec("الثلاثاء · الأربعاء", 0.5f, 0.44f, 0.024f, 0xFF3A3A46.toInt(), false),
+                TextSpec("الخميس", 0.5f, 0.58f, 0.024f, 0xFF3A3A46.toInt(), false)
+            ), "تعليم"
         )
     )
 

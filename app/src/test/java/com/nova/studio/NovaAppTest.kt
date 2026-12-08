@@ -670,7 +670,7 @@ class NovaAppTest {
     @Test
     fun templateLibraryIsBroadAndBuilds() {
         val all = Design.templates
-        assertTrue("library should be broad, got " + all.size, all.size >= 30)
+        assertTrue("library should be broad, got " + all.size, all.size >= 58)
         assertEquals("ids unique", all.size, all.map { it.id }.distinct().size)
         assertTrue("categories", Design.categories.size >= 5)
         Design.categories.drop(1).forEach { cat ->
