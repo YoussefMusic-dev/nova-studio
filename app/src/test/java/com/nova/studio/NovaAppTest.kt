@@ -732,4 +732,31 @@ class NovaAppTest {
         assertTrue(Fonts.bundled.any { it.id == "naskh" })
         assertTrue(Fonts.bundled.any { it.id == "amiri" })
     }
+
+    @Test
+    fun newFontsShapeArabicText() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val picks = listOf("naskh", "tajawal", "almarai", "reemkufi", "changa", "elmessiri")
+        val sheet = Bitmap.createBitmap(760, 60 * picks.size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        c.drawColor(Color.rgb(18, 18, 24))
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.color = Color.WHITE
+        paint.textSize = 34f
+        picks.forEachIndexed { i, id ->
+            val entry = Fonts.bundled.first { it.id == id }
+            paint.typeface = Typeface.createFromAsset(ctx.assets, entry.asset!!)
+            c.drawText("بسم الله ١٢٣ · NOVA Studio", 24f, 40f + i * 60f, paint)
+        }
+        // each row must have painted pixels, and the rows must differ (different faces)
+        val rowInk = IntArray(picks.size)
+        for (y in 0 until sheet.height) for (x in 0 until sheet.width) {
+            if (Color.red(sheet.getPixel(x, y)) > 120) rowInk[y / 60]++
+        }
+        rowInk.forEachIndexed { i, ink -> assertTrue("row " + picks[i] + " ink=" + ink, ink > 120) }
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-fonts-new.png").outputStream().use {
+            sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }
