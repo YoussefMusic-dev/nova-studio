@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -191,6 +192,21 @@ BoxWithConstraints(modifier.background(Color(0xFF0A0A0D))) {
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Accent)
+                }
+            }
+            if (vm.showGuides && bmp != null) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(14f, 14f))
+                    for (f in Snap.GUIDES) {
+                        drawLine(
+                            Color(0x33FFFFFF), Offset(size.width * f, 0f),
+                            Offset(size.width * f, size.height), strokeWidth = 1f, pathEffect = dash
+                        )
+                        drawLine(
+                            Color(0x33FFFFFF), Offset(0f, size.height * f),
+                            Offset(size.width, size.height * f), strokeWidth = 1f, pathEffect = dash
+                        )
+                    }
                 }
             }
             if (bmp != null && mode == PreviewMode.Crop) CropOverlay(vm, bmp.width, bmp.height)

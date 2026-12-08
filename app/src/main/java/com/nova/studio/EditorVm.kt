@@ -285,9 +285,16 @@ class EditorVm(
         updateLayer(id) { it.copy(rot = v) }
     }
 
+    /** Whether layer positions snap to the guides. */
+    var snapEnabled by mutableStateOf(true)
+
+    /** Whether the guide lines are drawn over the canvas. */
+    var showGuides by mutableStateOf(true)
+
     fun setLayerCenter(id: Int, cx: Float, cy: Float) {
         if (locked(id)) return
-        updateLayer(id) { it.copy(cx = cx, cy = cy) }
+        val p = if (snapEnabled) Snap.pair(cx, cy) else floatArrayOf(cx, cy)
+        updateLayer(id) { it.copy(cx = p[0], cy = p[1]) }
     }
 
     /** Draws the visible image and text layers over a rendered base. */

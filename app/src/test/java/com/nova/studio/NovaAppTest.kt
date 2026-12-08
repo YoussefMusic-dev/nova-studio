@@ -847,4 +847,21 @@ class NovaAppTest {
         assertEquals(255, Color.alpha(opaque))
         assertEquals(255, Color.red(opaque))
     }
+
+    @Test
+    fun snappingPullsPositionsOntoGuides() {
+        assertEquals(0.5f, Snap.value(0.51f), 0.0001f)
+        assertEquals(0.5f, Snap.value(0.489f), 0.0001f)
+        assertEquals(0.25f, Snap.value(0.26f), 0.0001f)
+        assertEquals(0.75f, Snap.value(0.74f), 0.0001f)
+        // far from any guide: left alone
+        assertEquals(0.63f, Snap.value(0.63f), 0.0001f)
+        assertEquals(0.10f, Snap.value(0.10f), 0.0001f)
+        val p = Snap.pair(0.505f, 0.24f)
+        assertEquals(0.5f, p[0], 0.0001f)
+        assertEquals(0.25f, p[1], 0.0001f)
+        // a wider tolerance catches more
+        assertEquals(0.5f, Snap.value(0.53f, 0.05f), 0.0001f)
+        assertEquals(0.53f, Snap.value(0.53f), 0.0001f)
+    }
 }

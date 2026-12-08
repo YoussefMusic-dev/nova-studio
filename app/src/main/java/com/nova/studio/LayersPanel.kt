@@ -156,6 +156,31 @@ fun LayersPanel(vm: EditorVm) {
         LSlider(Ui.t("شفافية", "Opacity"), sel.opacity, 0f..1f) { vm.setLayerOpacity(sel.id, it) }
         LSlider(Ui.t("حجم", "Size"), sel.scale, 0.05f..2f) { vm.setLayerScale(sel.id, it) }
         LSlider(Ui.t("دوران", "Rotation"), sel.rot, -180f..180f) { vm.setLayerRot(sel.id, it) }
+        LSlider(Ui.t("موضع أفقي", "Position X"), sel.cx, 0f..1f) { vm.setLayerCenter(sel.id, it, sel.cy) }
+        LSlider(Ui.t("موضع رأسي", "Position Y"), sel.cy, 0f..1f) { vm.setLayerCenter(sel.id, sel.cx, it) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            TextButton(onClick = { vm.setLayerCenter(sel.id, 0.5f, sel.cy) }) {
+                Text(Ui.t("وسط أفقي", "Centre across"), color = LText, fontSize = 12.sp)
+            }
+            TextButton(onClick = { vm.setLayerCenter(sel.id, sel.cx, 0.5f) }) {
+                Text(Ui.t("وسط رأسي", "Centre down"), color = LText, fontSize = 12.sp)
+            }
+            TextButton(onClick = { vm.setLayerCenter(sel.id, 0.5f, 0.5f) }) {
+                Text(Ui.t("في النص", "Middle"), color = LText, fontSize = 12.sp)
+            }
+            TextButton(onClick = { vm.snapEnabled = !vm.snapEnabled }) {
+                Text(
+                    if (vm.snapEnabled) Ui.t("لزق ✓", "Snap ✓") else Ui.t("لزق", "Snap"),
+                    color = if (vm.snapEnabled) LAccent else LText, fontSize = 12.sp
+                )
+            }
+            TextButton(onClick = { vm.showGuides = !vm.showGuides }) {
+                Text(
+                    if (vm.showGuides) Ui.t("دليل ✓", "Guides ✓") else Ui.t("دليل", "Guides"),
+                    color = if (vm.showGuides) LAccent else LText, fontSize = 12.sp
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
                 if (!sel.hasMask) vm.addMask(sel.id) else vm.maskPainting = !vm.maskPainting
