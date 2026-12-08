@@ -624,7 +624,7 @@ class NovaAppTest {
     @Test
     fun shapeSetAndFramesRender() {
         assertEquals("eight shapes", 8, ShapeRender.kinds.size)
-        assertEquals("five frames", 5, FrameRender.kinds.size)
+        assertEquals("twelve frames", 12, FrameRender.kinds.size)
         val sheet = Bitmap.createBitmap(640, 400, Bitmap.Config.ARGB_8888)
         sheet.eraseColor(Color.rgb(16, 16, 22))
         val layers = ArrayList<Triple<LayerDef, Bitmap, IntArray?>>()
@@ -970,5 +970,49 @@ class NovaAppTest {
         assertTrue("bottom is cool, got " + Integer.toHexString(bottom), Color.blue(bottom) > Color.red(bottom))
         // outside the selection the fill layer stays transparent
         assertEquals(0, Color.alpha(layer.getPixel(2, 2)))
+    }
+
+    @Test
+    fun framesAndPatternsAllPaint() {
+        assertEquals(12, FrameRender.kinds.size)
+        assertEquals(8, Patterns.kinds.size)
+        val base = LayerDef(id = 1, color = Color.WHITE)
+        fun ink(b: Bitmap): Int {
+            var n = 0
+            for (y in 0 until b.height) for (x in 0 until b.width) if (Color.alpha(b.getPixel(x, y)) > 8) n++
+            return n
+        }
+        val size = 200
+        FrameRender.kinds.forEach { k ->
+            val b = FrameRender.toBitmap(base.copy(frame = k), size, size)
+            assertEquals(size, b.width)
+            assertTrue("frame " + k + " paints, ink=" + ink(b), ink(b) > 40)
+        }
+        Patterns.kinds.forEach { k ->
+            val b = Patterns.toBitmap(base.copy(pattern = k), size, size)
+            assertTrue("pattern " + k + " paints, ink=" + ink(b), ink(b) > 200)
+        }
+        // two sheets for a visual check: frames over grey, patterns over dark
+        val frames = Bitmap.createBitmap(size * 4, size * 3, Bitmap.Config.ARGB_8888)
+        val cf = android.graphics.Canvas(frames)
+        cf.drawColor(Color.rgb(60, 60, 70))
+        FrameRender.kinds.forEachIndexed { i, k ->
+            cf.drawBitmap(
+                FrameRender.toBitmap(base.copy(frame = k), size, size),
+                ((i % 4) * size).toFloat(), ((i / 4) * size).toFloat(), null
+            )
+        }
+        val patterns = Bitmap.createBitmap(size * 4, size * 2, Bitmap.Config.ARGB_8888)
+        val cp = android.graphics.Canvas(patterns)
+        cp.drawColor(Color.rgb(16, 16, 22))
+        Patterns.kinds.forEachIndexed { i, k ->
+            cp.drawBitmap(
+                Patterns.toBitmap(base.copy(pattern = k), size, size),
+                ((i % 4) * size).toFloat(), ((i / 4) * size).toFloat(), null
+            )
+        }
+        val dir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+        java.io.File(dir, "nova-frames-all.png").outputStream().use { frames.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        java.io.File(dir, "nova-patterns.png").outputStream().use { patterns.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

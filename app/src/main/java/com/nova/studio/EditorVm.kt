@@ -336,6 +336,8 @@ class EditorVm(
                 ShapeRender.toBitmap(d, base.width)
             } else if (d.frame != null) {
                 FrameRender.toBitmap(d, base.width, base.height)
+            } else if (d.pattern != null) {
+                Patterns.toBitmap(d, base.width, base.height)
             } else {
                 if (d.srcPath == null) continue
                 layerBitmaps[d.id] ?: continue
@@ -356,6 +358,19 @@ class EditorVm(
             shape = kind,
             scale = 0.35f,
             color = 0xFFFFFFFF.toInt()
+        )
+        selectedLayerId = id
+        touchLayers()
+    }
+
+    fun addPattern(kind: String) {
+        val id = nextLayerId++
+        layers = layers + LayerDef(
+            id = id,
+            name = Patterns.label(kind),
+            pattern = kind,
+            scale = 1f,
+            color = 0x33FFFFFF.toInt()
         )
         selectedLayerId = id
         touchLayers()

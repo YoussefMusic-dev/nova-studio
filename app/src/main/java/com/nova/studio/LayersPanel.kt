@@ -74,6 +74,11 @@ fun LayersPanel(vm: EditorVm) {
                     Text(Ui.t("إطار ", "Frame ") + FrameRender.label(kind), color = LDim, fontSize = 11.sp)
                 }
             }
+            for (kind in Patterns.kinds) {
+                TextButton(onClick = { vm.addPattern(kind) }) {
+                    Text(Ui.t("نمط ", "Pattern ") + Patterns.label(kind), color = LDim, fontSize = 11.sp)
+                }
+            }
             TextButton(onClick = { vm.addTextLayer() }) {
                 Text(Ui.t("نص", "Text"), color = LAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }

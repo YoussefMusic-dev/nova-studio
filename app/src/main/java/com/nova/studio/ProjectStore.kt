@@ -370,6 +370,7 @@ object ProjectCodec {
             o.put("color", l.color)
             o.put("bold", l.bold)
             o.put("shadow", l.shadow)
+            l.pattern?.let { o.put("pattern", it) }
             o.put("outline", l.outline)
             o.put("outlineColor", l.outlineColor)
             o.put("glow", l.glow)
@@ -413,6 +414,7 @@ object ProjectCodec {
                     color = l.optInt("color", 0xFFFFFFFF.toInt()),
                     bold = l.optBoolean("bold", false),
                     shadow = l.optBoolean("shadow", false),
+                    pattern = l.optString("pattern", "").ifEmpty { null },
                     outline = l.optBoolean("outline", false),
                     outlineColor = l.optInt("outlineColor", 0xFF000000.toInt()),
                     glow = l.optBoolean("glow", false),

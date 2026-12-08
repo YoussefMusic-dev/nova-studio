@@ -46,6 +46,7 @@ data class LayerDef(
     val color: Int = 0xFFFFFFFF.toInt(),
     val bold: Boolean = false,
     val shadow: Boolean = false,
+    val pattern: String? = null,
     val outline: Boolean = false,
     val outlineColor: Int = 0xFF000000.toInt(),
     val glow: Boolean = false,
